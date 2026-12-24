@@ -90,6 +90,12 @@ and a release puts every site in one update of the plugin. The app also carries
 a copy, so clipping works before anything is installed; the newer of the two
 reads.
 
+## What leaves the device
+
+A reader asks only the site of the link you shared, with one exception: X shows
+articles only to its own app, so an X article's link is sent to a third party,
+`api.fxtwitter.com`, which gives its text.
+
 ## License
 
 [MIT](LICENSE). The built scripts include the libraries in

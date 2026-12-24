@@ -78,6 +78,10 @@ npm test
 
 openclipper 是一个普通的 atomd 插件。PR 通过测试和审核后，发布时所有网站随插件的一次更新到达 App。App 里也自带一份，不安装插件也能剪藏；两份里用较新的那一份。
 
+## 哪些内容会离开设备
+
+读取器只向你分享的那个网站发请求，只有一处例外：X 只在自己的 App 里显示长文，所以读取 X 长文时，链接会发给第三方 `api.fxtwitter.com`，由它给出正文。
+
 ## 许可
 
 [MIT](LICENSE)。打包后的脚本包含 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 里列出的库。本项目与所读取的网站没有关联，网站名称归各自所有者。
