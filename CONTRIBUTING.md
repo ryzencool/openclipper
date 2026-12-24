@@ -52,11 +52,12 @@ better than one that fails.
 
 ## Releasing
 
-For maintainers.
+For maintainers, on an up-to-date `main`:
 
-1. Raise `version` in `package.json` (`npm version --no-git-tag-version patch`)
-   and merge it.
-2. Push a tag equal to it, without a `v`. The **Release** workflow tests,
-   builds, signs and releases the plugin, as other atomd plugins do.
+1. `npm run release -- patch` (or `minor`). It raises the version, writes
+   `manifest.json` and `nsh.json`, which the plugin registry reads, and commits
+   and tags them. Nothing else should change these two files.
+2. `git push --follow-tags`. The **Release** workflow tests, builds, signs and
+   releases the plugin, as other atomd plugins do.
 3. In atomd, run `mobile/scripts/sync-web-clip.sh` to renew the copy inside the
    app.

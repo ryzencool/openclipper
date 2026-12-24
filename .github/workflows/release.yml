@@ -38,6 +38,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: The registry reads what is released
+        run: diff manifest.json dist/manifest.json && diff nsh.json dist/nsh.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: plugin

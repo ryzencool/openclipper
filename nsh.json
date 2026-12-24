@@ -1,0 +1,10 @@
+{
+  "name": "OpenClipper",
+  "id": "dev.atomd.plugin.openclipper",
+  "version": "1.0.0",
+  "build": 1000000,
+  "entry": "App.tsx",
+  "capabilities": {
+    "host": []
+  }
+}

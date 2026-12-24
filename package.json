@@ -16,7 +16,9 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-reporter=spec test/*.test.mjs",
     "check-live": "node tools/check-live.mjs",
-    "build": "node tools/build.mjs"
+    "build": "node tools/build.mjs",
+    "release": "npm version --ignore-scripts=false",
+    "version": "node tools/build.mjs --release && git add manifest.json nsh.json"
   },
   "dependencies": {
     "turndown": "7.2.4",

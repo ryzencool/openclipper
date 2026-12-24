@@ -14,12 +14,18 @@ const API = '2.6'
 
 export const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
 
+/** atomd takes no package whose build is lower than one it had. */
+export function buildOf(version) {
+  const [major, minor, patch] = version.split('.').map(Number)
+  return major * 1_000_000 + minor * 1000 + patch
+}
+
 /** The plugin's files by name. @returns {Promise<Map<string, string>>} */
 export async function plugin(sites, { minify = true } = {}) {
   const scripted = sites.filter((site) => site.script)
   const files = new Map()
   files.set('manifest.json', lines(manifestOf(sites)))
-  files.set('nsh.json', lines({ name: 'OpenClipper', id: `dev.atomd.plugin.${ID}`, version: VERSION, build: 1, entry: 'App.tsx', capabilities: { host: [] } }))
+  files.set('nsh.json', lines({ name: 'OpenClipper', id: `dev.atomd.plugin.${ID}`, version: VERSION, build: buildOf(VERSION), entry: 'App.tsx', capabilities: { host: [] } }))
   if (scripted.length) files.set(SCRIPT, await bundle(scripted, minify))
   files.set('icon.svg', readFileSync(join(ROOT, 'icon.svg'), 'utf8'))
   // The licenses go where the code goes.

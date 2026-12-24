@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import vm from 'node:vm'
-import { plugin } from '../tools/lib/plugin.mjs'
+import { buildOf, plugin } from '../tools/lib/plugin.mjs'
 import { checkDeclaration, loadSites, reads } from '../tools/lib/sites.mjs'
 
 const sites = loadSites()
@@ -67,6 +67,11 @@ describe('a declaration', () => {
     ['a broken selector', { rules: { content: 'div[' } }, /is not a selector/],
     ['a rule that is not one', { rules: { content: 'article', body: 'article' } }, /unknown field `body`/],
   ]) it(`fails with ${what}`, () => assert.match(problems(change), why))
+})
+
+it('a newer version has a higher build', () => {
+  const builds = ['0.9.12', '1.0.0', '1.0.1', '1.0.10', '1.2.0', '2.0.0'].map(buildOf)
+  assert.deepEqual(builds, [...builds].sort((a, b) => a - b))
 })
 
 it('patterns take what the app takes', () => {
