@@ -8,7 +8,7 @@ export const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 export const SITES = join(ROOT, 'sites')
 export const LANGUAGES = ['en', 'zh-CN', 'zh-TW']
 
-/** @typedef {{ id: string, dir: string, script: string | null, name: Record<string, string>, hosts: string[], patterns: string[], links: string[], rules: object | null }} SiteFolder */
+/** @typedef {{ id: string, dir: string, script: string | null, name: Record<string, string>, hosts: string[], patterns: string[], links: string[], rules: object | null, media: { script: string, links: string[] } | null }} SiteFolder */
 
 export function siteIds() {
   return readdirSync(SITES, { withFileTypes: true })
@@ -40,12 +40,14 @@ export function checkSite(id) {
   const script = existsSync(join(dir, 'site.ts')) ? join(dir, 'site.ts') : null
   problems.push(...checkDeclaration(id, json), ...checkFiles(dir, json, script))
   const { name, hosts = [], patterns = [], links = [], rules = null } = json
-  return { problems, site: { id, dir, script, name, hosts, patterns, links, rules } }
+  const media = json.media ? { script: join(dir, 'media.ts'), links: json.media } : null
+  return { problems, site: { id, dir, script, name, hosts, patterns, links, rules, media } }
 }
 
 function checkFiles(dir, json, script) {
   const problems = []
   if (Boolean(json.rules) === Boolean(script)) problems.push('needs either `rules` in site.json or a site.ts, not both')
+  if (Boolean(json.media) !== existsSync(join(dir, 'media.ts'))) problems.push('`media` in site.json and a media.ts go together')
   const tests = join(dir, 'tests')
   const cases = existsSync(tests) ? readdirSync(tests).filter((name) => existsSync(join(tests, name, 'case.json'))) : []
   if (!cases.length) problems.push('has no offline test (tests/<name>/case.json)')
@@ -58,7 +60,7 @@ function checkFiles(dir, json, script) {
 
 // ---- The declaration, as the app checks it -------------------------------------
 
-const KEYS = ['name', 'hosts', 'patterns', 'links', 'rules']
+const KEYS = ['name', 'hosts', 'patterns', 'links', 'rules', 'media']
 
 export function checkDeclaration(id, json) {
   const problems = []
@@ -75,6 +77,12 @@ export function checkDeclaration(id, json) {
   }
   need(Array.isArray(json.links) && json.links.length <= 2, 'site.json: `links` must be a list of at most two real links')
   for (const link of listOf(json.links)) need(isLinkOf(link, json), `site.json: \`${link}\` is not a link this site reads`)
+  need(json.media === undefined || (Array.isArray(json.media) && json.media.length > 0), 'site.json: `media` needs at least one kind of link')
+  for (const pattern of listOf(json.media)) {
+    const [, host, path] = /^([^/]+)(\/.*)$/.exec(pattern) ?? []
+    need(isHost(host) && listOf(json.hosts).some((one) => host === one || host.endsWith(`.${one}`)), `site.json: media \`${pattern}\` must start with one of the site's hosts`)
+    need(!path || (!whyNotPattern(path) && !/['?]/.test(path)), `site.json: media \`${pattern}\` has no path like /video/*`)
+  }
   if (json.rules !== undefined) problems.push(...checkRules(json.rules).map((problem) => `site.json: rules: ${problem}`))
   return problems
 }

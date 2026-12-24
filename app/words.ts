@@ -1,0 +1,56 @@
+// What the user reads while a video is saved.
+import type { NoMedia } from '../lib/media.ts'
+
+const en = {
+  finding: 'Finding the video…',
+  downloading: 'Downloading %{progress}',
+  more: '%{progress} · %{count} more',
+  stop: 'Stop downloading',
+  saved: 'Saved “%{title}”',
+  failed: 'Couldn’t save it: %{why}',
+  none: 'There is no video behind this link',
+  paid: 'A paid video or an episode can’t be saved',
+  login: 'This video can only be watched signed in',
+  gone: 'The video was taken down',
+  blocked: 'The site refused; try again later',
+  unreadable: 'The site gave no address for this video',
+} satisfies Record<string, string> & Record<NoMedia, string>
+
+export type Word = keyof typeof en
+
+const WORDS: Record<string, Record<Word, string>> = {
+  en,
+  'zh-CN': {
+    finding: '正在找视频…',
+    downloading: '正在下载 %{progress}',
+    more: '%{progress} · 还有 %{count} 个',
+    stop: '停止下载',
+    saved: '已保存《%{title}》',
+    failed: '没能保存：%{why}',
+    none: '这个链接里没有视频',
+    paid: '番剧、付费视频不能保存',
+    login: '这个视频登录后才能看',
+    gone: '视频已经不在了',
+    blocked: '网站拒绝了，过一会儿再试',
+    unreadable: '网站没有给出视频地址',
+  },
+  'zh-TW': {
+    finding: '正在找影片…',
+    downloading: '正在下載 %{progress}',
+    more: '%{progress} · 還有 %{count} 個',
+    stop: '停止下載',
+    saved: '已儲存《%{title}》',
+    failed: '沒能儲存：%{why}',
+    none: '這個連結裡沒有影片',
+    paid: '番劇、付費影片不能儲存',
+    login: '這個影片登入後才能看',
+    gone: '影片已經不在了',
+    blocked: '網站拒絕了，過一會兒再試',
+    unreadable: '網站沒有給出影片位址',
+  },
+}
+
+/** `word` in the app's language. */
+export function say(locale: string, word: Word, values: Record<string, string | number> = {}): string {
+  return WORDS[locale in WORDS ? locale : 'en'][word].replace(/%\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ''))
+}

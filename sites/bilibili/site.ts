@@ -1,6 +1,6 @@
 // 哔哩哔哩: 图文, 动态 and 专栏 through the site's public APIs; a
 // video as its cover, description and the parts it is made of (the video
-// itself isn't saved on the phone).
+// itself: media.ts, when the user asks for it).
 import { parseBilibiliOpusPage, type BilibiliPost } from '../../lib/engine/bilibiliToMarkdown/post.ts'
 import { loadBilibiliPost, resolveBilibiliTarget } from '../../lib/engine/bilibiliToMarkdown/resolve.ts'
 import { cleanBilibiliVideoDescription } from '../../lib/engine/bilibiliToMarkdown/description.ts'

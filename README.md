@@ -70,6 +70,13 @@ blogs:
 text comes from an API or from data inside the page, or whose page needs more
 than selecting. See [`sites/juejin`](sites/juejin) for a short one.
 
+## Videos
+
+On a link to a Bilibili video in a note, or one just copied, atomd (on computers
+and Android) offers **Save video** and **Save audio only**: the file is downloaded
+and put into the note. Videos that need an account or a payment are left alone. A
+site gets this with a `media.ts`; see [AGENTS.md](AGENTS.md#mediats).
+
 ## Commands
 
 | Command | |
@@ -80,7 +87,7 @@ than selecting. See [`sites/juejin`](sites/juejin) for a short one.
 | `npm test` | Every offline test. `SITE=example npm test` runs one site's |
 | `npm run validate` | Checks every declaration |
 | `npm run typecheck` | Checks the types |
-| `npm run check-live [-- <site>]` | Reads the sites' real links |
+| `npm run check-live [-- <site>]` | Reads the sites' real links, and finds their videos |
 | `npm run build` | Writes the plugin to `dist/` |
 
 ## How readers reach the app
@@ -92,7 +99,7 @@ reads.
 
 ## What leaves the device
 
-A reader asks only the site of the link you shared, with one exception: X shows
+A reader asks only the site of the link you shared or whose video you save, with one exception: X shows
 articles only to its own app, so an X article's link is sent to a third party,
 `api.fxtwitter.com`, which gives its text.
 

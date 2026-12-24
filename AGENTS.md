@@ -41,6 +41,7 @@ refused. If it asks for a login or a captcha, stop there and say so.
 | `name` | The site's name in `en`, `zh-CN` and `zh-TW`, all three |
 | `hosts` | Lowercase host names. Each covers its subdomains |
 | `patterns` | The links to read; every link of the hosts when left out |
+| `media` | The links with a video or sound to save (see `media.ts`). Left out by most sites |
 | `links` | At most two real public links for the daily check, without sharing parameters. `[]` when there is none to publish |
 | `rules` | How to read the page. Left out when there is a `site.ts` |
 
@@ -137,6 +138,22 @@ Helpers, all optional:
 
 Examples: [`juejin`](sites/juejin) (an API), [`lemmy`](sites/lemmy) (many hosts, one
 API), [`jianshu`](sites/jianshu) (JSON inside the page).
+
+## media.ts
+
+For a site with videos or sound worth keeping. It says where the file behind a link
+is; `app/` offers the commands, downloads the file and puts it into the note. In
+`site.json`, `media` lists the links it is offered on, a host and a path each:
+`["example.com/video/*"]`. The type is in [`lib/media.ts`](lib/media.ts), an example
+in [`bilibili`](sites/bilibili/media.ts).
+
+- It runs only when the user pressed a command, in atomd itself: no DOM, no `render`.
+- Give what the site's own player gives a visitor without an account. Paid, private
+  or protected (DRM) videos: return the reason.
+- One MP4 file, whole or in fragments. A playlist of pieces (HLS) can't be saved yet.
+- For `audio`, the smallest file with the best sound: often a track of its own.
+- `npm run check-live -- <site>` finds the videos of the real `links`. Offline tests
+  are in `test/app.test.mjs`.
 
 ## Tests
 

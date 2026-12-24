@@ -1,5 +1,6 @@
 // npm run check-live [-- <site>…] [--state <file>]
-// Reads each site's real links and says which can no longer be read.
+// Reads each site's real links and says which can no longer be read, or have a
+// video that can no longer be had.
 //
 // A link gets three tries, the last ones with a plainer browser, a while apart.
 // `--state` remembers the runs before: a site counts as broken once it fails
@@ -8,7 +9,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
-import { live } from './lib/live.mjs'
+import { live, mediaFailure } from './lib/live.mjs'
 import { loadSite, siteIds } from './lib/sites.mjs'
 
 const { positionals, values } = parseArgs({ allowPositionals: true, options: { state: { type: 'string' } } })
@@ -52,8 +53,10 @@ async function failure(site, link) {
     const reader = await live([site], { plain })
     try {
       const clip = await reader.clip(link)
-      if (clip && !clip.reason && clip.title) return ''
-      why = clip ? (clip.reason ?? 'no title') : 'not taken by this site'
+      const read = clip && !clip.reason && clip.title
+      if (read) why = await mediaFailure(site, link)
+      if (read && !why) return ''
+      if (!read) why = clip ? (clip.reason ?? 'no title') : 'not taken by this site'
       // Taken down: the link has to be replaced, trying again won't help.
       if (why === 'gone') return why
     } catch (error) {

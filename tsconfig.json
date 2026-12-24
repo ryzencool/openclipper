@@ -15,5 +15,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["lib", "sites", "types"]
+  "include": ["app", "lib", "sites", "types"]
 }

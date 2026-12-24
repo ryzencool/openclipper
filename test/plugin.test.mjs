@@ -49,6 +49,31 @@ describe('the plugin', () => {
   })
 })
 
+describe('the commands on a video link', () => {
+  const { commands, menus } = manifest.contributes
+  const pattern = new RegExp(/linkUrl =~ '(.+)'$/.exec(commands[0].when)[1])
+
+  it('are on the links with a video, and no other', () => {
+    assert.deepEqual(menus.link.map(({ command }) => command), commands.map(({ id }) => id))
+    for (const url of ['https://www.bilibili.com/video/BV1xx411c7mD', 'https://m.bilibili.com/video/av170001?p=2', 'https://bilibili.com/zh-Hans/video/BV1xx411c7mD/', 'http://b23.tv/abc123']) assert.match(url, pattern)
+    for (const url of ['https://www.bilibili.com/', 'https://www.bilibili.com/opus/1', 'https://www.bilibili.com/bangumi/play/ep1', 'https://notbilibili.com/video/1', 'https://example.com/?u=https://www.bilibili.com/video/1', 'https://b23.tv/']) assert.doesNotMatch(url, pattern)
+  })
+
+  it('stay off iOS, and in what atomd takes', () => {
+    for (const { when } of commands) {
+      assert.match(when, /platform != 'ios'/)
+      assert.ok(when.length <= 500)
+    }
+  })
+
+  it('go with their grants when no site has a video', async () => {
+    const files = await plugin(sites.filter(({ media }) => !media))
+    assert.deepEqual(JSON.parse(files.get('nsh.json')).capabilities, { host: [] })
+    assert.equal(JSON.parse(files.get('manifest.json')).contributes.commands, undefined)
+    assert.match(files.get('App.tsx'), /^(import "\.\/[^"]+\?url";\n)+$/)
+  })
+})
+
 describe('a declaration', () => {
   const good = { name: { en: 'Example', 'zh-CN': '示例', 'zh-TW': '示例' }, hosts: ['example.com'], patterns: ['/posts/*'], links: ['https://www.example.com/posts/1'] }
   const problems = (change) => checkDeclaration('example', { ...good, ...change }).join('\n')
@@ -65,6 +90,8 @@ describe('a declaration', () => {
     ['a field of its own', { cookies: 'a=b' }, /unknown field `cookies`/],
     ['rules without content', { rules: { title: 'h1' } }, /`content` needs 1 to 16 selectors/],
     ['a broken selector', { rules: { content: 'div[' } }, /is not a selector/],
+    ['a video link of another host', { media: ['other.com/video/*'] }, /one of the site's hosts/],
+    ['a video link without a path', { media: ['example.com'] }, /must start with|no path/],
     ['a rule that is not one', { rules: { content: 'article', body: 'article' } }, /unknown field `body`/],
   ]) it(`fails with ${what}`, () => assert.match(problems(change), why))
 })

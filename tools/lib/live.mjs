@@ -1,4 +1,6 @@
 // The real network, as a phone's app has it.
+import { pathToFileURL } from 'node:url'
+import { onMedia } from '../../lib/links.ts'
 import { browser, dumpDom } from './chrome.mjs'
 import { plugin } from './plugin.mjs'
 import { runtime } from './runtime.mjs'
@@ -25,4 +27,19 @@ export async function live(sites, { onRequest = () => {}, plain = false } = {}) 
     },
   }
   return { ...runtime(await plugin(sites), network), network, close: chrome.close }
+}
+
+/** Why the video or the sound behind `link` can't be had; '' when both can, or the site has none. */
+export async function mediaFailure(site, link) {
+  if (!site.media || !onMedia(site.media.links, link)) return ''
+  const { default: source } = await import(pathToFileURL(site.media.script).href)
+  const ask = (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(15_000) })
+  for (const kind of ['video', 'audio']) {
+    const found = await source.find({ url: link, kind, fetch: ask })
+    if (found.reason) return `${kind}: ${found.reason}`
+    const response = await ask(found.urls[0], { headers: { ...found.headers, Range: 'bytes=0-15' } })
+    const start = Buffer.from(await response.arrayBuffer()).toString('latin1')
+    if (response.status !== 206 || !start.includes('ftyp')) return `${kind}: ${response.status}, not an MP4`
+  }
+  return ''
 }

@@ -61,6 +61,10 @@ npm test
 
 **脚本**是 `site.json` 旁边的 `site.ts`，这时 `site.json` 里不写 `rules`。正文来自接口或网页里的数据，或者只靠选择器不够时，才需要它。[`sites/juejin`](sites/juejin) 是一个简短的例子。
 
+## 视频
+
+笔记里或刚复制的哔哩哔哩视频链接，atomd（电脑版和安卓版）会给出**保存视频**和**只存声音**：下载文件，放进笔记。需要登录或付费的视频不处理。给网站加一个 `media.ts` 就有这个功能，见 [AGENTS.md](AGENTS.md#mediats)。
+
 ## 命令
 
 | 命令 | 作用 |

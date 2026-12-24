@@ -1,6 +1,7 @@
 {
   "name": { "en": "Bilibili", "zh-CN": "哔哩哔哩", "zh-TW": "嗶哩嗶哩" },
   "hosts": ["bilibili.com", "b23.tv"],
+  "media": ["bilibili.com/video/*", "bilibili.com/*/video/*", "b23.tv/*"],
   "links": [
     "https://www.bilibili.com/video/BV14mkSzkEJf"
   ]
