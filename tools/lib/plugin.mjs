@@ -22,6 +22,7 @@ const GRANTS = {
   host: [
     'atomd.data.cancelDownload', 'atomd.data.download', 'atomd.dialog.confirm', 'atomd.media.write', 'atomd.statusBar.set',
     'atomd.toast.show', 'atomd.vault.attach', 'atomd.vault.edit', 'atomd.vault.read',
+    'atomd.voice.listModels', 'atomd.voice.transcribe',
   ],
   // A site keeps its videos on servers under any number of names.
   network: { hosts: ['*'] },
@@ -57,9 +58,9 @@ function manifestOf(sites) {
     id: ID,
     name: 'OpenClipper',
     description: {
-      en: 'Clips WeChat, Bilibili, Xiaohongshu, Zhihu, X and other sites on your phone, and saves Bilibili videos.',
-      'zh-CN': '在手机上剪藏微信公众号、哔哩哔哩、小红书、知乎、X 等网站，也能保存哔哩哔哩的视频。',
-      'zh-TW': '在手機上剪藏微信公眾號、嗶哩嗶哩、小紅書、知乎、X 等網站，也能儲存嗶哩嗶哩的影片。',
+      en: 'Clips WeChat, Bilibili, Xiaohongshu, Zhihu, X and other sites on your phone, and saves Bilibili videos, their sound or what is said in them, written down by the speech service you set up.',
+      'zh-CN': '在手机上剪藏微信公众号、哔哩哔哩、小红书、知乎、X 等网站，也能保存哔哩哔哩的视频和声音，或者用你设置的语音服务转成文字。',
+      'zh-TW': '在手機上剪藏微信公眾號、嗶哩嗶哩、小紅書、知乎、X 等網站，也能儲存嗶哩嗶哩的影片和聲音，或者用你設定的語音服務轉成文字。',
     },
     version: VERSION,
     author: 'atomd',
@@ -79,14 +80,15 @@ function manifestOf(sites) {
   }
 }
 
-/** The commands on a link with a video. Not on iOS, as the App Store has it. */
+/** The commands on a link with a video. */
 function commandsFor(media) {
-  const when = `menu == 'link' && platform != 'ios' && linkUrl =~ '${media.map(source).join('|')}'`
+  const when = `menu == 'link' && linkUrl =~ '${media.map(source).join('|')}'`
   const commands = [
     { id: 'save-video', title: { en: 'Save video', 'zh-CN': '保存视频', 'zh-TW': '儲存影片' }, when },
-    { id: 'save-audio', title: { en: 'Save audio only', 'zh-CN': '只存声音', 'zh-TW': '只存聲音' }, when },
+    { id: 'save-audio', title: { en: 'Save audio', 'zh-CN': '只存声音', 'zh-TW': '只存聲音' }, when },
+    { id: 'save-text', title: { en: 'Save text', 'zh-CN': '转成文字', 'zh-TW': '轉成文字' }, when },
   ]
-  return { commands, menus: { link: [{ command: 'save-video', icon: 'video' }, { command: 'save-audio', icon: 'music' }] } }
+  return { commands, menus: { link: [{ command: 'save-video', icon: 'video' }, { command: 'save-audio', icon: 'music' }, { command: 'save-text', icon: 'file-text' }] } }
 }
 
 /** The plugin's own code, with the sites that find videos. */

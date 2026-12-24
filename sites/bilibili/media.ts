@@ -2,7 +2,7 @@
 // who isn't signed in. The video is one whole MP4 (`platform=html5`, 720p at
 // most); the sound alone is a track of its own, a small part of the size.
 import { normalizeBilibiliUrl } from '../../lib/engine/bilibiliToMarkdown/url.ts'
-import type { Media, MediaContext, MediaSite, NoMedia } from '../../lib/media.ts'
+import type { Line, Media, MediaContext, MediaSite, NoMedia } from '../../lib/media.ts'
 
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
@@ -25,6 +25,8 @@ type Play = {
   dash?: { audio?: { baseUrl: string; backupUrl?: string[] | null; bandwidth: number; codecs: string }[] | null }
 }
 
+type Player = { subtitle?: { subtitles?: { subtitle_url: string }[] | null } }
+
 type Answer<T> = { code: number; data?: T }
 
 export default {
@@ -40,11 +42,16 @@ export default {
 
     const play = (query: string) => ask<Play>(fetch, `https://api.bilibili.com/x/player/playurl?bvid=${view.bvid}&cid=${page.cid}&${query}`)
     const found = (urls: string[]): Media => ({ title: titleOf(view, page.part, pages.indexOf(page) + 1), urls, headers: HEADERS })
-    if (kind === 'audio') {
+    if (kind === 'speech') {
+      const subtitles = await subtitlesOf(fetch, view.bvid, page.cid)
+      if (subtitles.length) return { ...found([]), subtitles }
+    }
+    if (kind !== 'video') {
       const sound = await play('fnval=16')
       const tracks = typeof sound === 'string' ? [] : (sound.dash?.audio ?? []).filter(({ codecs }) => codecs.startsWith('mp4a'))
-      const best = tracks.sort((a, b) => b.bandwidth - a.bandwidth)[0]
-      if (best) return found([best.baseUrl, ...(best.backupUrl ?? [])])
+      tracks.sort((a, b) => b.bandwidth - a.bandwidth)
+      const track = kind === 'speech' ? tracks.at(-1) : tracks[0]
+      if (track) return found([track.baseUrl, ...(track.backupUrl ?? [])])
     }
     const whole = await play('platform=html5&high_quality=1&qn=80')
     if (typeof whole === 'string') return { reason: whole }
@@ -67,6 +74,15 @@ async function videoOf(link: string, fetch: MediaContext['fetch']): Promise<{ id
   const id = /^\/video\/(BV[0-9A-Za-z]+|av\d+)/i.exec(pathname)?.[1]
   if (!id) return null
   return { id: /^av/i.test(id) ? `aid=${id.slice(2)}` : `bvid=${id}`, part: Math.max(1, Number(searchParams.get('p')) || 1) }
+}
+
+/** The subtitles, none for the many videos whose subtitles are only for who signed in. */
+async function subtitlesOf(fetch: MediaContext['fetch'], bvid: string, cid: number): Promise<Line[]> {
+  const player = await ask<Player>(fetch, `https://api.bilibili.com/x/player/v2?bvid=${bvid}&cid=${cid}`)
+  const url = typeof player === 'string' ? '' : player.subtitle?.subtitles?.[0]?.subtitle_url
+  if (!url) return []
+  const { body } = (await (await fetch(new URL(url, 'https://api.bilibili.com').href, { headers: HEADERS })).json()) as { body?: { from: number; to: number; content: string }[] }
+  return (body ?? []).map(({ from, to, content }) => ({ from, to, text: content }))
 }
 
 function titleOf(view: View, part: string | undefined, number: number): string {

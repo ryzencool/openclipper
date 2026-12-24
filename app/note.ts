@@ -8,16 +8,30 @@ export function place(text: string, url: string, embed: string): string {
   const eol = text.includes('\r\n') ? '\r\n' : '\n'
   const lines = text.split(/\r?\n/)
   const body = bodyStart(lines)
-  let at = lines.findIndex((line, i) => i >= body && line.includes(url))
+  const at = paragraphWith(lines, body, url)
   if (at < 0) {
     const before = lines.slice(0, body)
     const after = lines.slice(body)
     while (after[0]?.trim() === '') after.shift()
     return [...before, ...(before.length ? [''] : []), embed, '', ...after].join(eol)
   }
-  while (at + 1 < lines.length && lines[at + 1].trim() !== '') at++
   const after = lines.slice(at + 1)
   return [...lines.slice(0, at + 1), '', embed, ...(after.length ? after : [''])].join(eol)
+}
+
+/** `text` with `words`: after the paragraph with `url`, else at the end of the note. */
+export function placeWords(text: string, url: string, words: string): string {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  const lines = text.split(/\r?\n/)
+  if (paragraphWith(lines, bodyStart(lines), url) >= 0) return place(text, url, words.replaceAll('\n', eol))
+  return [text.trimEnd(), '', ...words.split('\n'), ''].join(eol)
+}
+
+/** The last line of the paragraph with `url`, -1 when there is none. */
+function paragraphWith(lines: string[], body: number, url: string): number {
+  let at = lines.findIndex((line, i) => i >= body && line.includes(url))
+  while (at >= 0 && at + 1 < lines.length && lines[at + 1].trim() !== '') at++
+  return at
 }
 
 /** The first line after the front matter. */

@@ -59,11 +59,8 @@ describe('the commands on a video link', () => {
     for (const url of ['https://www.bilibili.com/', 'https://www.bilibili.com/opus/1', 'https://www.bilibili.com/bangumi/play/ep1', 'https://notbilibili.com/video/1', 'https://example.com/?u=https://www.bilibili.com/video/1', 'https://b23.tv/']) assert.doesNotMatch(url, pattern)
   })
 
-  it('stay off iOS, and in what atomd takes', () => {
-    for (const { when } of commands) {
-      assert.match(when, /platform != 'ios'/)
-      assert.ok(when.length <= 500)
-    }
+  it('have conditions atomd takes', () => {
+    for (const { when } of commands) assert.ok(when.length <= 500)
   })
 
   it('go with their grants when no site has a video', async () => {

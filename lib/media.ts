@@ -1,8 +1,8 @@
 /**
  * What `sites/<id>/media.ts` exports: where the video or the sound behind a
- * link is. The app offers "Save video" and "Save audio only" on the links
- * `media` in `site.json` lists, and asks only once the user pressed one; the
- * downloading and the note are `app/`'s part.
+ * link is. The app offers "Save video", "Save audio" and "Save text" on
+ * the links `media` in `site.json` lists, and asks only once the user pressed
+ * one; the downloading, writing down what is said and the note are `app/`'s part.
  */
 
 export type MediaSite = {
@@ -17,19 +17,26 @@ export type MediaContext = {
   fetch: (input: string, init?: RequestInit) => Promise<Response>
 }
 
-export type MediaKind = 'video' | 'audio'
+/** `speech`: the sound to write down what is said, so the smallest there is. */
+export type MediaKind = 'video' | 'audio' | 'speech'
 
 export type Media = {
   /** The file's name, without its extension. */
   title: string
   /**
    * One MP4 file, whole or in fragments, and the same file elsewhere, tried in
-   * turn. For `audio` it may hold a video too: only its sound is kept.
+   * turn. For `audio` and `speech` it may hold a video too: only its sound is
+   * used.
    */
   urls: string[]
   /** What the server wants to be asked with (`Referer`, `User-Agent`). */
   headers?: Record<string, string>
+  /** For `speech`: the subtitles, when the site gives them to any visitor. Then nothing is downloaded. */
+  subtitles?: Line[]
 }
+
+/** What is said from one second to another. */
+export type Line = { from: number; to: number; text: string }
 
 /**
  * `none`: the link leads to no video. `paid`: only who paid may watch it.

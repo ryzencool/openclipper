@@ -152,6 +152,9 @@ in [`bilibili`](sites/bilibili/media.ts).
   or protected (DRM) videos: return the reason.
 - One MP4 file, whole or in fragments. A playlist of pieces (HLS) can't be saved yet.
 - For `audio`, the smallest file with the best sound: often a track of its own.
+- For `speech`, the smallest file with any sound, as it is only written down; with
+  `subtitles` nothing is downloaded. Only subtitles a visitor without an account
+  gets.
 - `npm run check-live -- <site>` finds the videos of the real `links`. Offline tests
   are in `test/app.test.mjs`.
 

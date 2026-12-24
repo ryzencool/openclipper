@@ -2,7 +2,8 @@
 // link's command pressed, up to the note with the file in it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { fileName, place } from '../app/note.ts'
+import { fileName, place, placeWords } from '../app/note.ts'
+import { paragraphs } from '../app/text.ts'
 import { plugin } from '../tools/lib/plugin.mjs'
 import { loadSites } from '../tools/lib/sites.mjs'
 
@@ -15,7 +16,7 @@ const VIEW = { bvid: 'BV1000000001', title: 'A: talk', pages: [{ cid: 11, part: 
 const DASH = { dash: { audio: [{ baseUrl: 'https://cdn.example/low', bandwidth: 1, codecs: 'mp4a.40.2' }, { baseUrl: 'https://cdn.example/high', backupUrl: ['https://spare.example/high'], bandwidth: 2, codecs: 'mp4a.40.2' }, { baseUrl: 'https://cdn.example/other', bandwidth: 3, codecs: 'ec-3' }] } }
 const WHOLE = { durl: [{ url: 'https://cdn.example/whole.mp4', backup_url: null }] }
 
-function atomd({ view = { code: 0, data: VIEW }, notes = { 'Notes/A.md': NOTE }, handlers = {}, redirect } = {}) {
+function atomd({ view = { code: 0, data: VIEW }, notes = { 'Notes/A.md': NOTE }, handlers = {}, redirect, subtitles = [] } = {}) {
   const listeners = new Map()
   const app = { asked: [], calls: [], toasts: [], status: [], removed: [], notes }
   const emit = (name, data) => listeners.get(name)?.forEach((listener) => listener(data))
@@ -27,6 +28,8 @@ function atomd({ view = { code: 0, data: VIEW }, notes = { 'Notes/A.md': NOTE },
     'atomd.data.cancelDownload': () => null,
     'atomd.dialog.confirm': () => true,
     'atomd.media.write': ({ to }) => ({ path: to, size: 10 }),
+    'atomd.voice.listModels': () => [{ id: 'system/default', stt: false }, { id: 'mine/whisper', stt: true }],
+    'atomd.voice.transcribe': () => ({ text: 'Hello. Bye.', segments: [{ startMs: 0, endMs: 900, text: 'Hello.' }, { startMs: 1000, endMs: 1900, text: 'Bye.' }] }),
     'atomd.vault.attach': ({ to, name }) => ({ link: `${to.split('/').at(-1).replace('.md', '')}.assets/${name}` }),
     'atomd.vault.read': ({ path }) => ({ text: notes[path], hash: String(notes[path].length) }),
     'atomd.vault.edit': ({ path, edits: [{ find, replace }], ifHash }) => {
@@ -58,6 +61,8 @@ function atomd({ view = { code: 0, data: VIEW }, notes = { 'Notes/A.md': NOTE },
     if (redirect instanceof Error) throw redirect
     if (redirect && url.startsWith('https://b23.tv/')) return new Response(null, { status: 302, headers: { location: redirect } })
     if (url.includes('/view?')) return Response.json(view)
+    if (url.includes('/player/v2?')) return Response.json({ code: 0, data: { need_login_subtitle: !subtitles.length, subtitle: { subtitles: subtitles.length ? [{ subtitle_url: '//subtitles.example/1.json' }] : [] } } })
+    if (url === 'https://subtitles.example/1.json') return Response.json({ body: subtitles })
     return Response.json({ code: 0, data: url.includes('fnval=16') ? DASH : WHOLE })
   }
   run(host, fetch, async () => ['1700000000000.mp4.part', 'keep.json'], async (path) => void app.removed.push(path))
@@ -106,6 +111,49 @@ describe('saving from a link', () => {
     const [{ to, tracks }] = app.of('atomd.media.write')
     assert.deepEqual(tracks, [{ from: app.of('atomd.data.download')[1].to, kind: 'audio' }])
     assert.deepEqual(app.of('atomd.vault.attach'), [{ to: 'Notes/A.md', name: 'A talk P2 Middle.m4a', from: to }])
+  })
+
+  it('writes down what is said, from the smallest sound, and keeps no file', async () => {
+    const app = atomd()
+    app.press('save-text')
+    await app.done()
+    assert.equal(app.notes['Notes/A.md'], `Watch [this](${LINK}) tonight.\n\nHello. Bye.\n\nAnd write.\n`)
+    assert.deepEqual(app.of('atomd.data.download').map(({ url }) => url), ['https://cdn.example/low'])
+    const [{ to }] = app.of('atomd.media.write')
+    assert.deepEqual(app.of('atomd.voice.transcribe'), [{ from: to, timestamps: true }])
+    assert.ok(app.removed.includes(to))
+    assert.deepEqual(app.of('atomd.vault.attach'), [])
+    assert.deepEqual(app.status, ['Finding the video…', 'Downloading 50%', 'Writing it down…', null])
+  })
+
+  it('takes the subtitles any visitor gets, without a model or a download', async () => {
+    const app = atomd({ subtitles: [{ from: 0, to: 1, content: '大家好' }, { from: 1, to: 2, content: '今天讲两件事。' }], handlers: { 'atomd.voice.listModels': () => [] } })
+    app.press('save-text')
+    await app.done()
+    assert.match(app.notes['Notes/A.md'], /tonight\.\n\n大家好 今天讲两件事。\n\nAnd/)
+    assert.deepEqual(app.of('atomd.data.download'), [])
+  })
+
+  it('says that a model is missing before it downloads', async () => {
+    const app = atomd({ handlers: { 'atomd.voice.listModels': () => [{ id: 'system/default', stt: false }] } })
+    app.press('save-text')
+    await app.done()
+    assert.deepEqual(app.toasts, ['To save it as text, set up a speech to text model in Settings → Voice'])
+    assert.deepEqual(app.of('atomd.data.download'), [])
+  })
+
+  it('leaves the note alone when nothing is said', async () => {
+    const app = atomd({ handlers: { 'atomd.voice.transcribe': () => ({ text: ' ', segments: [] }) } })
+    app.press('save-text')
+    await app.done()
+    assert.deepEqual([app.toasts, app.notes['Notes/A.md']], [['Nothing is said in it'], NOTE])
+  })
+
+  it('is quiet when the phone stopped it', async () => {
+    const app = atomd({ handlers: { 'atomd.data.download': () => { throw new Error('ERR_CANCELLED: The download was cancelled.') } } })
+    app.press('save-video')
+    await app.done()
+    assert.deepEqual(app.toasts, [])
   })
 
   it('follows a short link', async () => {
@@ -184,6 +232,27 @@ describe('where the file goes in a note', () => {
     ['first, when only the properties have the link', '---\nsource: https://v/1\n---\n\nText\n', '---\nsource: https://v/1\n---\n\n![](a.mp4)\n\nText\n'],
     ['with the line ends of the note', 'https://v/1\r\n\r\nB\r\n', 'https://v/1\r\n\r\n![](a.mp4)\r\n\r\nB\r\n'],
   ]) it(what, () => assert.equal(place(text, 'https://v/1', embed), wanted))
+})
+
+describe('what was said, as text', () => {
+  it('goes to the end of a clipped page', () => {
+    assert.equal(placeWords('---\nsource: https://v/1\n---\n![](a.jpg)\n', 'https://v/1', 'One\n\nTwo'), '---\nsource: https://v/1\n---\n![](a.jpg)\n\nOne\n\nTwo\n')
+  })
+
+  it('breaks at a sentence, a silence, or when it gets long', () => {
+    const line = (text, from = 0, to = from) => ({ from, to, text })
+    const sentence = `${'字'.repeat(99)}。`
+    assert.equal(paragraphs([line(sentence.repeat(3))]), `${sentence.repeat(2)}\n\n${sentence}`)
+    assert.equal(paragraphs([line('a'.repeat(120), 0, 1), line('b', 1, 2), line('c', 9, 10)]), `${'a'.repeat(120)} b\n\nc`)
+    assert.equal(paragraphs(Array.from({ length: 50 }, () => line('十个字十个字十个字呀'))).split('\n\n').length, 2)
+    assert.equal(paragraphs([line(' '), line('')]), '')
+  })
+
+  it('is read as it was said, not as Markdown', () => {
+    assert.equal(paragraphs([{ from: 0, to: 1, text: '# 1 *x* [a]' }]), '\\# 1 \\*x\\* \\[a\\]')
+    assert.equal(paragraphs([{ from: 0, to: 1, text: '3. 14' }]), '3\\. 14')
+    assert.equal(paragraphs([{ from: 0, to: 1, text: 'v1.5 is out. Yes.' }]), 'v1.5 is out. Yes.')
+  })
 })
 
 it('a title is a file name every system takes', () => {
