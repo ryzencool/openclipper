@@ -1,0 +1,6 @@
+{
+  "url": "https://blog.csdn.net/example/article/details/100000001",
+  "fetch": {
+    "https://blog.csdn.net/example/article/details/100000001": "page.html"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": { "en": "Coolapk", "zh-CN": "酷安", "zh-TW": "酷安" },
+  "hosts": ["coolapk.com", "coolapk1s.com"],
+  "patterns": ["/feed/*"],
+  "links": []
+}

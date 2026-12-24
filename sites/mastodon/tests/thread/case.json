@@ -1,0 +1,17 @@
+{
+  "url": "https://mastodon.social/@miller/100000000000000001",
+  "fetch": {
+    "https://mastodon.social/api/v1/statuses/100000000000000001": {
+      "file": "status.json",
+      "headers": {
+        "content-type": "application/json"
+      }
+    },
+    "https://mastodon.social/api/v1/statuses/100000000000000001/context": {
+      "file": "context.json",
+      "headers": {
+        "content-type": "application/json"
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://video.weibo.com/show?fid=1034:5000000000000003",
+  "fetch": {
+    "POST https://visitor.passport.weibo.cn/visitor/genvisitor2": "visitor.txt",
+    "POST https://h5.video.weibo.com/api/component?page=%2Fshow%2F1034%3A5000000000000003": "component.json",
+    "https://m.weibo.cn/detail/5000000000000003": "detail.html"
+  }
+}

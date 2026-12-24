@@ -1,0 +1,8 @@
+{
+  "url": "https://weibo.com/1000000001/ExampleA1?refer=1",
+  "fetch": {
+    "POST https://visitor.passport.weibo.cn/visitor/genvisitor2": "visitor.txt",
+    "https://m.weibo.cn/detail/ExampleA1": "detail.html",
+    "https://m.weibo.cn/statuses/extend?id=5000000000000001": "extend.json"
+  }
+}

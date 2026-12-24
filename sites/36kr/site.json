@@ -1,0 +1,8 @@
+{
+  "name": { "en": "36Kr", "zh-CN": "36氪", "zh-TW": "36氪" },
+  "hosts": ["36kr.com"],
+  "patterns": ["/p/*"],
+  "links": [
+    "https://36kr.com/p/4103294126097926"
+  ]
+}

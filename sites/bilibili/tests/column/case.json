@@ -1,0 +1,6 @@
+{
+  "url": "https://www.bilibili.com/read/cv10000001",
+  "fetch": {
+    "https://api.bilibili.com/x/article/view?id=10000001": "article.json"
+  }
+}

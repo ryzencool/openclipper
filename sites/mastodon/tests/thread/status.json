@@ -1,0 +1,25 @@
+{
+  "id": "100000000000000001",
+  "url": "https://mastodon.social/@miller/100000000000000001",
+  "created_at": "2026-01-02T03:04:05.000Z",
+  "spoiler_text": "",
+  "account": {
+    "id": "1",
+    "acct": "miller",
+    "username": "miller",
+    "display_name": "Example Miller"
+  },
+  "content": "<p>Greased the old mill today.<br />It <strong>turns</strong> again: <a href=\"https://wind.example.com/notes/old-mill\"><span class=\"invisible\">https://</span><span class=\"ellipsis\">wind.example.com/notes</span><span class=\"invisible\">/old-mill</span></a></p><p><a href=\"https://mastodon.social/tags/windmill\" class=\"mention hashtag\">#<span>windmill</span></a></p>",
+  "media_attachments": [
+    {
+      "type": "image",
+      "url": "https://files.example.com/mill.jpg",
+      "description": "A mill, turning"
+    }
+  ],
+  "tags": [
+    {
+      "name": "windmill"
+    }
+  ]
+}

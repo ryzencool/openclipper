@@ -1,0 +1,12 @@
+{
+  "url": "https://www.douyin.com/note/7000000000000000002",
+  "fetch": {
+    "https://www.iesdouyin.com/share/video/7000000000000000002/": {
+      "file": "share.html",
+      "status": 404
+    }
+  },
+  "render": {
+    "https://www.douyin.com/note/7000000000000000002": "page.html"
+  }
+}

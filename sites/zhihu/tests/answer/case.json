@@ -1,0 +1,12 @@
+{
+  "url": "https://www.zhihu.com/question/10000001/answer/20000001",
+  "fetch": {
+    "https://www.zhihu.com/question/10000001/answer/20000001": {
+      "file": "check.html",
+      "status": 403
+    }
+  },
+  "render": {
+    "https://www.zhihu.com/question/10000001/answer/20000001": "page.html"
+  }
+}

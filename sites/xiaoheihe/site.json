@@ -1,0 +1,7 @@
+{
+  "name": { "en": "Xiaoheihe", "zh-CN": "小黑盒", "zh-TW": "小黑盒" },
+  "hosts": ["xiaoheihe.cn"],
+  "links": [
+    "https://www.xiaoheihe.cn/app/bbs/link/3e6672190c06"
+  ]
+}

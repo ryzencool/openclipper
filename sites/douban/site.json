@@ -1,0 +1,7 @@
+{
+  "name": { "en": "Douban", "zh-CN": "豆瓣", "zh-TW": "豆瓣" },
+  "hosts": ["douban.com"],
+  "links": [
+    "https://book.douban.com/review/17914141/"
+  ]
+}

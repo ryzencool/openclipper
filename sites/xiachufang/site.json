@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Xiachufang", "zh-CN": "下厨房", "zh-TW": "下廚房" },
+  "hosts": ["xiachufang.com"],
+  "patterns": ["/recipe/*"],
+  "links": [
+    "https://www.xiachufang.com/recipe/103003783/"
+  ]
+}

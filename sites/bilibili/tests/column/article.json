@@ -1,0 +1,136 @@
+{
+  "code": 0,
+  "data": {
+    "title": "风车的三种叶片",
+    "publish_time": 1767323045,
+    "author": {
+      "name": "示例UP主"
+    },
+    "opus": {
+      "content": {
+        "paragraphs": [
+          {
+            "para_type": 1,
+            "text": {
+              "nodes": [
+                {
+                  "type": "TEXT_NODE_TYPE_WORD",
+                  "word": {
+                    "words": "为什么是三种",
+                    "font_size": 22,
+                    "style": {}
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "para_type": 1,
+            "text": {
+              "nodes": [
+                {
+                  "type": "TEXT_NODE_TYPE_WORD",
+                  "word": {
+                    "words": "木头的",
+                    "font_size": 17,
+                    "style": {}
+                  }
+                },
+                {
+                  "type": "TEXT_NODE_TYPE_WORD",
+                  "word": {
+                    "words": "最安静",
+                    "font_size": 17,
+                    "style": {
+                      "bold": true
+                    }
+                  }
+                },
+                {
+                  "type": "TEXT_NODE_TYPE_WORD",
+                  "word": {
+                    "words": "。",
+                    "font_size": 17,
+                    "style": {}
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "para_type": 2,
+            "pic": {
+              "pics": [
+                {
+                  "url": "http://i0.example.com/blade.png"
+                }
+              ]
+            }
+          },
+          {
+            "para_type": 3,
+            "line": {}
+          },
+          {
+            "para_type": 4,
+            "text": {
+              "nodes": [
+                {
+                  "type": "TEXT_NODE_TYPE_WORD",
+                  "word": {
+                    "words": "转得慢，才听得见风。",
+                    "font_size": 17,
+                    "style": {}
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "para_type": 5,
+            "list": {
+              "style": 1,
+              "items": [
+                {
+                  "level": 1,
+                  "order": 1,
+                  "nodes": [
+                    {
+                      "type": "TEXT_NODE_TYPE_WORD",
+                      "word": {
+                        "words": "木头",
+                        "font_size": 17,
+                        "style": {}
+                      }
+                    }
+                  ]
+                },
+                {
+                  "level": 1,
+                  "order": 2,
+                  "nodes": [
+                    {
+                      "type": "TEXT_NODE_TYPE_WORD",
+                      "word": {
+                        "words": "帆布",
+                        "font_size": 17,
+                        "style": {}
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "para_type": 7,
+            "code": {
+              "lang": "language-python",
+              "content": "print(\"wind\")"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

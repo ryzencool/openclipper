@@ -1,0 +1,8 @@
+{
+  "name": { "en": "App Store", "zh-CN": "App Store 应用", "zh-TW": "App Store 應用" },
+  "hosts": ["apps.apple.com"],
+  "patterns": ["/app/*", "/*/app/*"],
+  "links": [
+    "https://apps.apple.com/cn/app/id414478124"
+  ]
+}

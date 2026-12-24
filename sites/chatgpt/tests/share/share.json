@@ -1,0 +1,77 @@
+{
+  "title": "风车的效率",
+  "create_time": 1767323045,
+  "linear_conversation": [
+    {},
+    {
+      "message": {
+        "author": {
+          "role": "system"
+        },
+        "content": {
+          "content_type": "text",
+          "parts": [
+            "hidden"
+          ]
+        },
+        "metadata": {
+          "is_visually_hidden_from_conversation": true
+        }
+      }
+    },
+    {
+      "message": {
+        "author": {
+          "role": "user"
+        },
+        "content": {
+          "content_type": "text",
+          "parts": [
+            "风车的效率上限是多少？"
+          ]
+        }
+      }
+    },
+    {
+      "message": {
+        "author": {
+          "role": "assistant"
+        },
+        "content": {
+          "content_type": "text",
+          "parts": [
+            "我先查一下。"
+          ]
+        },
+        "channel": "commentary"
+      }
+    },
+    {
+      "message": {
+        "author": {
+          "role": "assistant"
+        },
+        "content": {
+          "content_type": "text",
+          "parts": [
+            "search(\"betz\")"
+          ]
+        },
+        "recipient": "browser"
+      }
+    },
+    {
+      "message": {
+        "author": {
+          "role": "assistant"
+        },
+        "content": {
+          "content_type": "text",
+          "parts": [
+            "\ue200entity\ue202[\"concept\",\"贝茨极限\"]\ue201 约为 59.3%：\n\n\\[C_p = \\frac{16}{27}\\]\n\n- 再高就没有风了 \ue200cite\ue202turn0search1\ue201。"
+          ]
+        }
+      }
+    }
+  ]
+}

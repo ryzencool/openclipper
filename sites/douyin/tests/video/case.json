@@ -1,0 +1,15 @@
+{
+  "url": "https://v.douyin.com/ExAmPlE/",
+  "fetch": {
+    "https://v.douyin.com/ExAmPlE/": {
+      "status": 302,
+      "headers": {
+        "location": "https://www.iesdouyin.com/share/video/7000000000000000001/?region=CN"
+      }
+    },
+    "https://www.iesdouyin.com/share/video/7000000000000000001/": "share.html"
+  },
+  "render": {
+    "https://www.douyin.com/video/7000000000000000001": "page.html"
+  }
+}

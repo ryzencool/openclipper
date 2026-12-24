@@ -1,0 +1,27 @@
+{
+  "ancestors": [],
+  "descendants": [
+    {
+      "id": "100000000000000002",
+      "in_reply_to_id": "100000000000000001",
+      "account": {
+        "id": "2",
+        "acct": "miller",
+        "username": "miller",
+        "display_name": "Example Miller"
+      },
+      "content": "<p>Well done</p>"
+    },
+    {
+      "id": "100000000000000003",
+      "in_reply_to_id": "100000000000000001",
+      "account": {
+        "id": "1",
+        "acct": "miller",
+        "username": "miller",
+        "display_name": "Example Miller"
+      },
+      "content": "<p>Two things to remember:</p><ul><li>grease</li><li>patience</li></ul>"
+    }
+  ]
+}

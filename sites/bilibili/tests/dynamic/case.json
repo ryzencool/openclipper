@@ -1,0 +1,6 @@
+{
+  "url": "https://t.bilibili.com/1000000000000000001?share=1",
+  "fetch": {
+    "https://api.bilibili.com/x/polymer/web-dynamic/v1/detail?id=1000000000000000001&features=itemOpusStyle": "dynamic.json"
+  }
+}

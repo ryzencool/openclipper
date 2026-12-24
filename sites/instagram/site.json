@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Instagram", "zh-CN": "Instagram", "zh-TW": "Instagram" },
+  "hosts": ["instagram.com"],
+  "patterns": ["/p/*", "/reel/*", "/reels/*", "/tv/*", "/*/p/*", "/*/reel/*", "/*/reels/*", "/*/tv/*"],
+  "links": [
+    "https://www.instagram.com/natgeo/p/DgoMWfUDEKh/"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Jianshu", "zh-CN": "简书", "zh-TW": "簡書" },
+  "hosts": ["jianshu.com"],
+  "patterns": ["/p/*"],
+  "links": [
+    "https://www.jianshu.com/p/cabc8fa39830"
+  ]
+}

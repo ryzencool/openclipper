@@ -1,0 +1,39 @@
+{
+  "name": { "en": "Lemmy", "zh-CN": "Lemmy", "zh-TW": "Lemmy" },
+  "hosts": [
+    "lemmy.world",
+    "lemmy.ml",
+    "sh.itjust.works",
+    "lemmy.dbzer0.com",
+    "programming.dev",
+    "lemm.ee",
+    "lemmy.ca",
+    "feddit.org",
+    "lemmy.blahaj.zone",
+    "beehaw.org",
+    "lemmy.zip",
+    "midwest.social",
+    "discuss.tchncs.de",
+    "lemmy.today",
+    "slrpnk.net",
+    "sopuli.xyz",
+    "lemmy.sdf.org",
+    "infosec.pub",
+    "feddit.nl",
+    "feddit.uk",
+    "aussie.zone",
+    "startrek.website",
+    "reddthat.com",
+    "lemmy.one",
+    "lemmy.cafe",
+    "jlai.lu",
+    "feddit.it",
+    "szmer.info",
+    "lemmynsfw.com",
+    "hexbear.net"
+  ],
+  "patterns": ["/post/*"],
+  "links": [
+    "https://lemmy.world/post/55355971"
+  ]
+}

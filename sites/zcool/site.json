@@ -1,0 +1,8 @@
+{
+  "name": { "en": "ZCOOL", "zh-CN": "站酷", "zh-TW": "站酷" },
+  "hosts": ["zcool.com.cn"],
+  "patterns": ["/article/*", "/work/*"],
+  "links": [
+    "https://www.zcool.com.cn/work/ZNzM2NTkwNDg=.html"
+  ]
+}

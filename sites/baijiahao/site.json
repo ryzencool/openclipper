@@ -1,0 +1,17 @@
+{
+  "name": { "en": "Baijiahao", "zh-CN": "百家号", "zh-TW": "百家號" },
+  "hosts": ["baijiahao.baidu.com", "mbd.baidu.com"],
+  "patterns": ["/*?id=*", "/*?nid=*", "/*?context=*"],
+  "links": [
+    "https://baijiahao.baidu.com/s?id=1883869844890280041"
+  ],
+  "rules": {
+    "content": "[data-testid=article]",
+    "title": "h1",
+    "author": "[data-testid=author-name]",
+    "published": ["meta[itemprop=dateUpdate]", "[data-testid=updatetime]"],
+    "description": "[data-testid=article] p",
+    "site": "百家号",
+    "remove": ["[data-testid=author-name]", "[data-testid=updatetime]", "[data-testid=report-btn]"]
+  }
+}

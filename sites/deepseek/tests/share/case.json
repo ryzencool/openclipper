@@ -1,0 +1,7 @@
+{
+  "url": "https://chat.deepseek.com/share/example000000000001",
+  "language": "en",
+  "fetch": {
+    "https://chat.deepseek.com/api/v0/share/content?share_id=example000000000001": "share.json"
+  }
+}

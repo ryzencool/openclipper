@@ -1,0 +1,7 @@
+{
+  "url": "https://x.com/miller/article/1000000000000000001?s=20",
+  "fetch": {
+    "https://api.fxtwitter.com/miller/status/1000000000000000001": "tweet.json",
+    "https://api.fxtwitter.com/i/status/1000000000000000002": "quoted.json"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "url": "https://lemmy.world/post/10000001",
+  "fetch": {
+    "https://lemmy.world/api/v3/post?id=10000001": {
+      "file": "post.json",
+      "headers": {
+        "content-type": "application/json"
+      }
+    }
+  }
+}

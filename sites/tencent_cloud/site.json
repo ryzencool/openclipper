@@ -1,0 +1,17 @@
+{
+  "name": { "en": "Tencent Cloud Developer", "zh-CN": "腾讯云开发者社区", "zh-TW": "騰訊雲開發者社區" },
+  "hosts": ["cloud.tencent.com"],
+  "patterns": ["/developer/article/*", "/developer/news/*"],
+  "links": [
+    "https://cloud.tencent.com/developer/article/2650000"
+  ],
+  "rules": {
+    "content": [".rno-markdown", ".mod-content__markdown"],
+    "title": [".article-title", "h1"],
+    "author": ".author-info__name",
+    "published": ["meta[name=subjectTime]", ".mod-header__date .date-text"],
+    "tags": ".mod-content__tags .cdc-tag__inner",
+    "site": "腾讯云开发者社区",
+    "remove": [".rno-markdown-code-toolbar", ".qa-r-editor-btn", ".code-block-extension-copyCodeBtn", ".rno-markdown svg"]
+  }
+}

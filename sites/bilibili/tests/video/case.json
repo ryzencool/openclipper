@@ -1,0 +1,6 @@
+{
+  "url": "https://www.bilibili.com/video/BV1xx411c7mD/?share_source=copy",
+  "fetch": {
+    "https://api.bilibili.com/x/web-interface/view/detail?bvid=BV1xx411c7mD": "view.json"
+  }
+}

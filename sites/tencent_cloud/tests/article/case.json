@@ -1,0 +1,6 @@
+{
+  "url": "https://cloud.tencent.com/developer/article/1000001",
+  "fetch": {
+    "https://cloud.tencent.com/developer/article/1000001": "page.html"
+  }
+}

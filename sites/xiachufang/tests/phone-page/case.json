@@ -1,0 +1,12 @@
+{
+  "url": "https://m.xiachufang.com/recipe/100000002/",
+  "fetch": {
+    "https://www.xiachufang.com/recipe/100000002/": {
+      "file": "check.html",
+      "url": "https://www.xiachufang.com/auth/humancheck"
+    }
+  },
+  "render": {
+    "https://m.xiachufang.com/recipe/100000002/": "page.html"
+  }
+}

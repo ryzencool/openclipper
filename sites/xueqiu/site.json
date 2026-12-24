@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Xueqiu", "zh-CN": "雪球", "zh-TW": "雪球" },
+  "hosts": ["xueqiu.com"],
+  "patterns": ["/*/*"],
+  "links": [
+    "https://xueqiu.com/1102105103/420227410"
+  ]
+}

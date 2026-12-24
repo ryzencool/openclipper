@@ -1,0 +1,12 @@
+{
+  "url": "https://www.zhihu.com/pin/40000001",
+  "fetch": {
+    "https://www.zhihu.com/pin/40000001": {
+      "file": "check.html",
+      "status": 403
+    }
+  },
+  "render": {
+    "https://www.zhihu.com/pin/40000001": "page.html"
+  }
+}

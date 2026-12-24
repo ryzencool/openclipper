@@ -1,0 +1,7 @@
+{
+  "name": { "en": "Toutiao", "zh-CN": "今日头条", "zh-TW": "今日頭條" },
+  "hosts": ["toutiao.com", "toutiao.cn", "toutiaocdn.com"],
+  "links": [
+    "https://www.toutiao.com/article/7716500028705079835/"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": { "en": "Weibo", "zh-CN": "微博", "zh-TW": "微博" },
+  "hosts": ["weibo.com", "weibo.cn", "t.cn"],
+  "links": [
+    "https://m.weibo.cn/detail/RuZBq1Eey"
+  ]
+}

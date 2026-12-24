@@ -1,0 +1,6 @@
+{
+  "url": "https://www.instagram.com/miller/p/CexampleAA2/",
+  "fetch": {
+    "https://www.instagram.com/p/CexampleAA2/embed/captioned/": "embed.html"
+  }
+}

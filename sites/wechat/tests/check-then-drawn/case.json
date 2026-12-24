@@ -1,0 +1,9 @@
+{
+  "url": "https://mp.weixin.qq.com/s/CbCdEfGhIjKlMnOpQrStUv",
+  "fetch": {
+    "https://mp.weixin.qq.com/s/CbCdEfGhIjKlMnOpQrStUv": "check.html"
+  },
+  "render": {
+    "https://mp.weixin.qq.com/s/CbCdEfGhIjKlMnOpQrStUv": "page.html"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": { "en": "X articles", "zh-CN": "X 文章", "zh-TW": "X 文章" },
+  "hosts": ["x.com", "twitter.com"],
+  "patterns": ["/*/article/*"],
+  "links": [
+    "https://x.com/xilo2991/article/2104912748794589515"
+  ]
+}

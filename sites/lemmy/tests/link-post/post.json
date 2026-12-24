@@ -1,0 +1,23 @@
+{
+  "post_view": {
+    "post": {
+      "id": 10000001,
+      "name": "A windmill you can print",
+      "url": "https://wind.example.com/print",
+      "body": "It takes **six hours**.\n\n- blades first\n- then the tower",
+      "published": "2026-01-02T03:04:05Z",
+      "thumbnail_url": "https://lemmy.world/pictrs/example.webp",
+      "embed_title": "Printable windmill",
+      "embed_description": "Plans and parts."
+    },
+    "creator": {
+      "name": "miller",
+      "display_name": null,
+      "actor_id": "https://lemmy.world/u/miller"
+    },
+    "community": {
+      "name": "making",
+      "title": "Making"
+    }
+  }
+}

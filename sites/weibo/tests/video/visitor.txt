@@ -1,0 +1,1 @@
+window.visitor_gray_callback && visitor_gray_callback({"retcode":20000000,"msg":"succ","data":{"sub":"example-sub","subp":"example-subp"}});

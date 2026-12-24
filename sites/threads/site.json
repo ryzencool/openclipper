@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Threads", "zh-CN": "Threads", "zh-TW": "Threads" },
+  "hosts": ["threads.com", "threads.net"],
+  "patterns": ["/@*/post/*"],
+  "links": [
+    "https://www.threads.com/@zuck/post/DgfgliqGxvH"
+  ]
+}

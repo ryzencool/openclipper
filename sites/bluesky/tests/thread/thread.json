@@ -1,0 +1,88 @@
+{
+  "thread": {
+    "post": {
+      "uri": "at://did:plc:example/app.bsky.feed.post/3kexample1",
+      "author": {
+        "did": "did:plc:example",
+        "handle": "miller.example.com",
+        "displayName": "Example Miller"
+      },
+      "record": {
+        "createdAt": "2026-01-02T03:04:05.000Z",
+        "text": "Three windmills today. Notes at wind.example.com 🌬 more below",
+        "facets": [
+          {
+            "index": {
+              "byteStart": 32,
+              "byteEnd": 48
+            },
+            "features": [
+              {
+                "$type": "app.bsky.richtext.facet#link",
+                "uri": "https://wind.example.com/notes"
+              }
+            ]
+          }
+        ]
+      },
+      "embed": {
+        "$type": "app.bsky.embed.images#view",
+        "images": [
+          {
+            "fullsize": "https://cdn.example.com/full/one.jpg",
+            "alt": "Three windmills [on a hill]"
+          }
+        ]
+      },
+      "indexedAt": "2026-01-02T03:04:05.000Z"
+    },
+    "replies": [
+      {
+        "post": {
+          "uri": "at://did:plc:example/app.bsky.feed.post/3kexample9",
+          "author": {
+            "did": "did:plc:other",
+            "handle": "other.example.com"
+          },
+          "record": {
+            "createdAt": "2026-01-02T03:04:05.000Z",
+            "text": "Lovely!"
+          },
+          "indexedAt": "2026-01-02T03:04:05.000Z"
+        },
+        "replies": []
+      },
+      {
+        "post": {
+          "uri": "at://did:plc:example/app.bsky.feed.post/3kexample2",
+          "author": {
+            "did": "did:plc:example",
+            "handle": "miller.example.com",
+            "displayName": "Example Miller"
+          },
+          "record": {
+            "createdAt": "2026-01-02T03:04:05.000Z",
+            "text": "And one that does not turn."
+          },
+          "embed": {
+            "$type": "app.bsky.embed.record#view",
+            "record": {
+              "$type": "app.bsky.embed.record#viewRecord",
+              "uri": "at://did:plc:third/app.bsky.feed.post/3kexample5",
+              "author": {
+                "did": "did:plc:third",
+                "handle": "third.example.com",
+                "displayName": "Third"
+              },
+              "value": {
+                "text": "Old mills need grease."
+              }
+            }
+          },
+          "indexedAt": "2026-01-02T03:04:05.000Z"
+        },
+        "replies": []
+      }
+    ]
+  }
+}

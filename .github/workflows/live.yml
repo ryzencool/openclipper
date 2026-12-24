@@ -1,0 +1,52 @@
+# Once a day: can each site's real links still be read? The run fails, and its
+# summary names the sites, when one breaks.
+#
+# Some sites never let a data centre in. `live.json` remembers the runs before,
+# so that only a site this machine could read, and can't two days in a row, is
+# reported.
+name: Live check
+
+on:
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+    inputs:
+      sites:
+        description: Sites to check, by folder name (all when empty)
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live
+
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: live.json
+          key: live-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: live-
+      - name: Read the links
+        env:
+          SITES: ${{ inputs.sites }}
+        run: |
+          read -ra sites <<< "$SITES"
+          npm run check-live -- "${sites[@]}" --state live.json
+      - uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        if: always()
+        with:
+          path: live.json
+          key: live-${{ github.run_id }}-${{ github.run_attempt }}

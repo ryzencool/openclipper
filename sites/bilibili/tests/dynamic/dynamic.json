@@ -1,0 +1,53 @@
+{
+  "code": 0,
+  "data": {
+    "item": {
+      "id_str": "1000000000000000001",
+      "type": "DYNAMIC_TYPE_DRAW",
+      "modules": {
+        "module_author": {
+          "name": "示例UP主",
+          "mid": 1,
+          "pub_ts": 1767323045
+        },
+        "module_dynamic": {
+          "major": {
+            "type": "MAJOR_TYPE_OPUS",
+            "opus": {
+              "title": null,
+              "summary": {
+                "rich_text_nodes": [
+                  {
+                    "type": "RICH_TEXT_NODE_TYPE_TEXT",
+                    "text": "风车转起来了，谢谢"
+                  },
+                  {
+                    "type": "RICH_TEXT_NODE_TYPE_AT",
+                    "text": "@示例朋友",
+                    "rid": "2"
+                  },
+                  {
+                    "type": "RICH_TEXT_NODE_TYPE_TEXT",
+                    "text": "\n"
+                  },
+                  {
+                    "type": "RICH_TEXT_NODE_TYPE_TOPIC",
+                    "text": "#手工#"
+                  }
+                ]
+              },
+              "pics": [
+                {
+                  "url": "http://i0.example.com/one.jpg@672w.webp"
+                },
+                {
+                  "url": "http://i0.example.com/two.jpg"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

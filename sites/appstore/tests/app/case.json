@@ -1,0 +1,7 @@
+{
+  "url": "https://apps.apple.com/us/app/windmill/id1000000001",
+  "language": "en",
+  "fetch": {
+    "https://itunes.apple.com/lookup?id=1000000001&country=us&entity=software,macSoftware": "lookup.json"
+  }
+}

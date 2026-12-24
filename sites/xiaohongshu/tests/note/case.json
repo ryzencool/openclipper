@@ -1,0 +1,6 @@
+{
+  "url": "https://www.xiaohongshu.com/discovery/item/000000000000000000000001?xsec_token=example&share_from=app",
+  "fetch": {
+    "https://www.xiaohongshu.com/explore/000000000000000000000001?xsec_token=example&share_from=app": "page.html"
+  }
+}

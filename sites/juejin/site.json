@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Juejin", "zh-CN": "掘金", "zh-TW": "掘金" },
+  "hosts": ["juejin.cn", "juejin.im"],
+  "patterns": ["/post/*", "/spost/*"],
+  "links": [
+    "https://juejin.cn/post/7714118505072017408"
+  ]
+}

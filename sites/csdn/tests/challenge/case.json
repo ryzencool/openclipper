@@ -1,0 +1,12 @@
+{
+  "url": "https://blog.csdn.net/example/article/details/100000002",
+  "fetch": {
+    "https://blog.csdn.net/example/article/details/100000002": {
+      "file": "check.html",
+      "status": 521
+    }
+  },
+  "render": {
+    "https://blog.csdn.net/example/article/details/100000002": "page.html"
+  }
+}

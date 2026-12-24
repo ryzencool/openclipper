@@ -1,0 +1,9 @@
+{
+  "url": "https://www.bilibili.com/opus/1000000000000000002",
+  "fetch": {
+    "https://api.bilibili.com/x/polymer/web-dynamic/v1/detail?id=1000000000000000002&features=itemOpusStyle": "refused.json"
+  },
+  "render": {
+    "https://www.bilibili.com/opus/1000000000000000002": "page.html"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "success": true,
+  "data": {
+    "thread": {
+      "thread_base": {
+        "content": "【河水涨了】今天早上又量了一次。\n\n比昨天高两指。",
+        "create_time": 1767323045,
+        "user": {
+          "info": {
+            "name": "示例号"
+          }
+        },
+        "large_image_list": [
+          {
+            "url": "https://p3.example.com/a.jpg"
+          },
+          {
+            "url_list": [
+              {
+                "url": "https://p3.example.com/b.jpg"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

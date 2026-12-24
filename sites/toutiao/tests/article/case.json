@@ -1,0 +1,6 @@
+{
+  "url": "https://www.toutiao.com/article/7000000000000000001/",
+  "fetch": {
+    "https://m.toutiao.com/i7000000000000000001/info/v2/": "info.json"
+  }
+}

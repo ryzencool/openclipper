@@ -1,0 +1,7 @@
+{
+  "name": { "en": "WeChat articles", "zh-CN": "微信公众号", "zh-TW": "微信公眾號" },
+  "hosts": ["mp.weixin.qq.com"],
+  "links": [
+    "https://mp.weixin.qq.com/s/Y7dyRC7CJ09miHWU6LBzBA"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "code": 0,
+  "data": {
+    "biz_code": 0,
+    "biz_data": {
+      "title": "Shared Conversation",
+      "messages": [
+        {
+          "role": "USER",
+          "inserted_at": 1767323045,
+          "fragments": [
+            {
+              "type": "REQUEST",
+              "content": "How fast should a windmill turn?"
+            }
+          ]
+        },
+        {
+          "role": "ASSISTANT",
+          "fragments": [
+            {
+              "type": "THINK",
+              "content": "Think of the tip speed.",
+              "elapsed_secs": 3.4
+            },
+            {
+              "type": "RESPONSE",
+              "content": "Slowly. [citation:1]\n\n1. Big blades: 15 rpm\n2. Small blades: more"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "url": "https://m.163.com/dy/article/ABCDEFGH01234567.html?from=share",
+  "fetch": {
+    "https://www.163.com/dy/article/ABCDEFGH01234567.html": "page.html"
+  }
+}

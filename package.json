@@ -1,0 +1,35 @@
+{
+  "name": "openclipper",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Web-clip site readers for atomd, one small folder per site.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "new": "node tools/new.mjs",
+    "try": "node tools/try.mjs",
+    "validate": "node tools/validate.mjs",
+    "snapshot": "node tools/snapshot.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-reporter=spec test/*.test.mjs",
+    "check-live": "node tools/check-live.mjs",
+    "build": "node tools/build.mjs"
+  },
+  "dependencies": {
+    "turndown": "7.2.4",
+    "turndown-plugin-gfm": "1.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.2",
+    "@types/turndown": "5.0.6",
+    "cheerio": "1.2.0",
+    "defuddle": "0.19.13",
+    "esbuild": "0.25.12",
+    "linkedom": "0.18.12",
+    "parse5": "7.3.0",
+    "typescript": "6.0.3"
+  }
+}

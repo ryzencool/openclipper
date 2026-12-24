@@ -1,0 +1,7 @@
+{
+  "name": { "en": "Zhihu", "zh-CN": "知乎", "zh-TW": "知乎" },
+  "hosts": ["zhihu.com"],
+  "links": [
+    "https://www.zhihu.com/question/12744122778/answer/118560666005"
+  ]
+}

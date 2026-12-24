@@ -1,0 +1,16 @@
+{
+  "url": "http://xhslink.com/m/ExAmPlE",
+  "fetch": {
+    "https://xhslink.com/m/ExAmPlE": {
+      "status": 302,
+      "headers": {
+        "location": "https://www.xiaohongshu.com/discovery/item/000000000000000000000002?xsec_token=example"
+      }
+    },
+    "https://www.xiaohongshu.com/discovery/item/000000000000000000000002?xsec_token=example": "check.html",
+    "https://www.xiaohongshu.com/explore/000000000000000000000002?xsec_token=example": "check.html"
+  },
+  "render": {
+    "https://www.xiaohongshu.com/explore/000000000000000000000002?xsec_token=example": "page.html"
+  }
+}

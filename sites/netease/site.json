@@ -1,0 +1,9 @@
+{
+  "name": { "en": "NetEase", "zh-CN": "网易", "zh-TW": "網易" },
+  "hosts": ["163.com"],
+  "patterns": ["/article/*", "/*/article/*", "/a/*", "/*/a/*"],
+  "links": [
+    "https://www.163.com/dy/article/JH1F7P150514R9OJ.html",
+    "https://m.163.com/auto/article/L16DKRER0008856R.html"
+  ]
+}

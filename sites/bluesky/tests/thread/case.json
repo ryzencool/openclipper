@@ -1,0 +1,6 @@
+{
+  "url": "https://bsky.app/profile/miller.example.com/post/3kexample1",
+  "fetch": {
+    "https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread?uri=at%3A%2F%2Fmiller.example.com%2Fapp.bsky.feed.post%2F3kexample1&depth=40&parentHeight=0": "thread.json"
+  }
+}

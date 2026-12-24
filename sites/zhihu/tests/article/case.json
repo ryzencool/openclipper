@@ -1,0 +1,12 @@
+{
+  "url": "https://zhuanlan.zhihu.com/p/30000001",
+  "fetch": {
+    "https://zhuanlan.zhihu.com/p/30000001": {
+      "file": "check.html",
+      "status": 403
+    }
+  },
+  "render": {
+    "https://zhuanlan.zhihu.com/p/30000001": "page.html"
+  }
+}

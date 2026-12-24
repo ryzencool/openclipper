@@ -1,0 +1,9 @@
+{
+  "url": "https://36kr.com/p/3000000000000001",
+  "fetch": {
+    "https://m.36kr.com/p/3000000000000001": "check.html"
+  },
+  "render": {
+    "https://m.36kr.com/p/3000000000000001": "page.html"
+  }
+}

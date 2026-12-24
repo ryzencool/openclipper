@@ -1,0 +1,31 @@
+{
+  "code": 0,
+  "data": {
+    "View": {
+      "bvid": "BV1xx411c7mD",
+      "title": "用纸板做一座风车",
+      "desc": "材料都在家里能找到。\n图纸在评论区。",
+      "pic": "http://i0.example.com/cover.jpg",
+      "pubdate": 1767323045,
+      "owner": {
+        "name": "示例UP主"
+      },
+      "pages": [
+        {
+          "part": "准备材料"
+        },
+        {
+          "part": "动手"
+        }
+      ]
+    },
+    "Tags": [
+      {
+        "tag_name": "手工"
+      },
+      {
+        "tag_name": "风车"
+      }
+    ]
+  }
+}

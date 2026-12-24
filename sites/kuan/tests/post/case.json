@@ -1,0 +1,6 @@
+{
+  "url": "https://www.coolapk.com/feed/10000001?shareKey=example",
+  "fetch": {
+    "https://www.coolapk.com/feed/10000001?shareKey=example": "page.html"
+  }
+}

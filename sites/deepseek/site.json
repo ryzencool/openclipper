@@ -1,0 +1,6 @@
+{
+  "name": { "en": "DeepSeek shared chats", "zh-CN": "DeepSeek 分享对话", "zh-TW": "DeepSeek 分享對話" },
+  "hosts": ["chat.deepseek.com"],
+  "patterns": ["/share/*"],
+  "links": []
+}

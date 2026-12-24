@@ -1,0 +1,25 @@
+{
+  "err_no": 0,
+  "data": {
+    "article_info": {
+      "title": "给按钮加一个键盘快捷键",
+      "brief_content": "三步加上快捷键。",
+      "ctime": "1767323045",
+      "mark_content": "---\ntheme: juejin\n---\n\n## 先想好按键\n\n别占用系统的 `Cmd+Q`。\n\n```js\nbutton.addEventListener(\"keydown\", run)\n```\n\n- 写文档\n- 写测试\n"
+    },
+    "author_user_info": {
+      "user_name": "示例工程师"
+    },
+    "category": {
+      "category_name": "前端"
+    },
+    "tags": [
+      {
+        "tag_name": "前端"
+      },
+      {
+        "tag_name": "JavaScript"
+      }
+    ]
+  }
+}

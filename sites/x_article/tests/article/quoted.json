@@ -1,0 +1,18 @@
+{
+  "code": 200,
+  "tweet": {
+    "url": "https://x.com/other/status/1000000000000000002",
+    "text": "Mine turned all winter.",
+    "author": {
+      "name": "Other",
+      "screen_name": "other"
+    },
+    "media": {
+      "photos": [
+        {
+          "url": "https://pbs.example.com/winter.jpg"
+        }
+      ]
+    }
+  }
+}

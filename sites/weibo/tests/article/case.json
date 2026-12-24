@@ -1,0 +1,6 @@
+{
+  "url": "https://weibo.com/ttarticle/p/show?id=2309400000000000000001",
+  "fetch": {
+    "https://card.weibo.com/article/m/aj/detail?id=2309400000000000000001": "article.json"
+  }
+}

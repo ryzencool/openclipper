@@ -1,0 +1,6 @@
+{
+  "name": { "en": "ChatGPT shared chats", "zh-CN": "ChatGPT 分享对话", "zh-TW": "ChatGPT 分享對話" },
+  "hosts": ["chatgpt.com", "chat.openai.com"],
+  "patterns": ["/share/*", "/*/share/*"],
+  "links": []
+}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<title>知乎</title>
+</head>
+<body>
+<script id="js-initialData" type="text/json">{
+  "initialState": {
+    "entities": {
+      "users": {
+        "a": {
+          "name": "示例答主"
+        },
+        "b": {
+          "name": "示例提问者"
+        }
+      },
+      "questions": {
+        "10000001": {
+          "id": "10000001",
+          "title": "风车为什么转得慢？",
+          "detail": "\u003Cp>昨天看到一座，很慢。\u003C/p>",
+          "created": 1767323045,
+          "author": "b",
+          "topics": [
+            {
+              "name": "风车"
+            },
+            {
+              "name": "物理"
+            }
+          ]
+        }
+      },
+      "answers": {
+        "20000001": {
+          "id": "20000001",
+          "content": "\u003Cp>叶片大，自然慢。\u003C/p>",
+          "author": {
+            "name": "示例答主"
+          },
+          "createdTime": 1767323045,
+          "question": {
+            "id": "10000001"
+          },
+          "voteupCount": 12
+        },
+        "20000002": {
+          "id": "20000002",
+          "content": "\u003Cp>慢的更省力。\u003C/p>",
+          "author": "b",
+          "createdTime": 1767323045,
+          "question": {
+            "id": "10000001"
+          },
+          "voteupCount": 0
+        }
+      }
+    },
+    "question": {
+      "answers": {
+        "10000001": {
+          "ids": [
+            {
+              "target": 20000002
+            },
+            {
+              "target": 20000001
+            }
+          ]
+        }
+      }
+    }
+  }
+}</script>
+</body>
+</html>

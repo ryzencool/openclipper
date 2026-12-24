@@ -1,0 +1,6 @@
+{
+  "url": "https://book.douban.com/subject/20000001/",
+  "fetch": {
+    "https://m.douban.com/rexxar/api/v2/subject/20000001": "subject.json"
+  }
+}

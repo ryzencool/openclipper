@@ -1,0 +1,29 @@
+{
+  "id": "10000001",
+  "title": "慢慢转的书",
+  "create_time": "2026-01-02 11:04:05",
+  "url": "https://book.douban.com/review/10000001/",
+  "user": {
+    "name": "示例读者"
+  },
+  "rating": {
+    "value": 4,
+    "max": 5
+  },
+  "subject": {
+    "title": "风车简史",
+    "url": "https://book.douban.com/subject/20000001/",
+    "card_subtitle": "示例作者 / 2025 / 示例出版社"
+  },
+  "content": "<p>读得很慢，也不想快。</p><div class=\"image-container\"><div class=\"image-wrapper\"><img id=\"img_1\" src=\"data:image/gif;base64,R0\"></div><span class=\"image-caption\">第三章的插图</span></div><div class=\"highlight-block\"><p>风停的时候，磨坊主才听见自己。</p></div><div class=\"subject-container\"><div class=\"subject-wrapper\"><a href=\"https://movie.douban.com/subject/30000001/\"><span class=\"title-text\">风起</span><span class=\"title-tail\"> (2020)</span></a><span class=\"rating-score\">8.1</span><div class=\"subject-summary\">示例导演 / 剧情</div></div></div>",
+  "photos": [
+    {
+      "id": "1",
+      "image": {
+        "large": {
+          "url": "https://img1.example.com/large/p1.jpg"
+        }
+      }
+    }
+  ]
+}

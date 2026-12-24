@@ -1,0 +1,6 @@
+{
+  "url": "https://baijiahao.baidu.com/s?id=1000000000000000001",
+  "fetch": {
+    "https://baijiahao.baidu.com/s?id=1000000000000000001": "page.html"
+  }
+}

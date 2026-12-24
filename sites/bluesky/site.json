@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Bluesky", "zh-CN": "Bluesky", "zh-TW": "Bluesky" },
+  "hosts": ["bsky.app"],
+  "patterns": ["/profile/*/post/*"],
+  "links": [
+    "https://bsky.app/profile/pfrazee.com/post/3n44oxbii6s2s"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "url": "https://www.douban.com/note/10000002/",
+  "fetch": {
+    "https://m.douban.com/rexxar/api/v2/note/10000002": {
+      "file": "refused.json",
+      "status": 400
+    }
+  },
+  "render": {
+    "https://m.douban.com/note/10000002/": "page.html"
+  }
+}

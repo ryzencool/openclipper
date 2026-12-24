@@ -1,0 +1,12 @@
+{
+  "url": "https://m.toutiao.com/is/AbCdEfGh/",
+  "fetch": {
+    "https://m.toutiao.com/is/AbCdEfGh/": {
+      "status": 302,
+      "headers": {
+        "location": "https://m.toutiao.com/w/7000000000000000002/?share=1"
+      }
+    },
+    "https://m.toutiao.com/i7000000000000000002/info/v2/": "info.json"
+  }
+}

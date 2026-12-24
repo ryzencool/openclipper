@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+<title>用两个栈实现队列-CSDN博客</title>
+<meta property="article:published_time" content="2026-01-02T11:04:05+08:00">
+<meta property="og:url" content="https://blog.csdn.net/example/article/details/100000001">
+<script type="application/ld+json">{
+  "@context": "https://ziyuan.baidu.com/contexts/cambrian.jsonld",
+  "@type": "Article",
+  "keywords": "算法,数据结构, c++"
+}</script>
+</head>
+<body>
+<script>var articleTitle = "用两个栈实现队列"; var nickName = "示例博主";</script>
+<h1 id="articleContentId">用两个栈实现队列</h1>
+<div id="content_views">
+  <link rel="stylesheet" href="https://csdnimg.example.com/ck.css">
+  <h2>思路</h2>
+  <p>一个栈只管进，另一个只管出，<code>out</code> 空了才把 <code>in</code> 倒过去。</p>
+  <pre><code class="language-cpp">int pop() {
+  if (out.empty()) move();
+  return take(out);
+}</code><div class="hljs-button">复制</div><ul class="pre-numbering"><li>1</li><li>2</li></ul></pre>
+  <table><thead><tr><th>操作</th><th>均摊</th></tr></thead><tbody><tr><td>push</td><td>O(1)</td></tr><tr><td>pop</td><td>O(1)</td></tr></tbody></table>
+</div>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": { "en": "CSDN", "zh-CN": "CSDN", "zh-TW": "CSDN" },
+  "hosts": ["csdn.net"],
+  "patterns": ["/article/details/*", "/*/article/details/*"],
+  "links": [
+    "https://blog.csdn.net/2402_87421821/article/details/171868125"
+  ]
+}
