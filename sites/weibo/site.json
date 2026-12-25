@@ -1,7 +1,9 @@
 {
   "name": { "en": "Weibo", "zh-CN": "微博", "zh-TW": "微博" },
   "hosts": ["weibo.com", "weibo.cn", "t.cn"],
+  "media": ["weibo.com/tv/show/*", "video.weibo.com/show", "weibo.com/*/*", "m.weibo.cn/detail/*", "m.weibo.cn/status/*", "t.cn/*"],
   "links": [
-    "https://m.weibo.cn/detail/RuZBq1Eey"
+    "https://m.weibo.cn/detail/RuZBq1Eey",
+    "https://m.weibo.cn/detail/RxArsBKEB"
   ]
 }

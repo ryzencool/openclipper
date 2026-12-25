@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { onMedia } from '../../lib/links.ts'
 import { isSelector as isCss } from './selectors.mjs'
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url))
@@ -96,7 +97,8 @@ function isHost(host) {
 }
 
 function isLinkOf(link, json) {
-  return URL.canParse(link) && new URL(link).protocol === 'https:' && reads({ hosts: listOf(json.hosts), patterns: listOf(json.patterns) }, new URL(link))
+  if (!URL.canParse(link) || new URL(link).protocol !== 'https:') return false
+  return reads({ hosts: listOf(json.hosts), patterns: listOf(json.patterns) }, new URL(link)) || onMedia(listOf(json.media), link)
 }
 
 function whyNotPattern(pattern) {

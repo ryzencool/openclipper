@@ -3,7 +3,8 @@
 // it (phone: `article.detail.data`, computer: `articleDetail.articleDetailData.data`).
 import { summary, tag } from '../../lib/body.ts'
 import type { Site } from '../../lib/site.ts'
-import { beijing, getPage, jsonAfter, onHost, parse, text, toMarkdown } from '../../lib/article.ts'
+import { beijing, getPage, onHost, parse, text, toMarkdown } from '../../lib/article.ts'
+import { jsonAfter } from '../../lib/json.ts'
 
 const ARTICLE = /^\/p\/(\d+)/
 

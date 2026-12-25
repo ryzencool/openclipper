@@ -72,12 +72,14 @@ than selecting. See [`sites/juejin`](sites/juejin) for a short one.
 
 ## Videos
 
-On a link to a Bilibili video in a note, or one just copied, atomd offers
-**Save video** and **Save audio**: the file is downloaded and put into the
-note, with the site's picture as its cover. **Save text** puts in what is said: the site's subtitles when it gives them
-to any visitor, else the sound is sent to the speech to text service set up in
-atomd's Settings → Voice. Videos that need an account or a payment are left alone. A
-site gets this with a `media.ts`; see [AGENTS.md](AGENTS.md#mediats).
+On a link to Bilibili, Douyin, Weibo, Xiaohongshu, X, Instagram or Threads in a
+note, or one just copied, atomd offers **Save video** and **Save audio**: the file is
+downloaded and put into the note, with the site's picture as its cover. A post with
+several videos gives all of them. **Save text** puts in what is said: the site's
+subtitles when it gives them to any visitor, else the sound is sent to the speech to
+text service set up in atomd's Settings → Voice. Videos that need an account or a
+payment are left alone. A site gets this with a `media.ts`; see
+[AGENTS.md](AGENTS.md#mediats).
 
 ## Commands
 

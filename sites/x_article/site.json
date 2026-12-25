@@ -2,7 +2,9 @@
   "name": { "en": "X articles", "zh-CN": "X 文章", "zh-TW": "X 文章" },
   "hosts": ["x.com", "twitter.com"],
   "patterns": ["/*/article/*"],
+  "media": ["x.com/*/status/*", "twitter.com/*/status/*"],
   "links": [
-    "https://x.com/xilo2991/article/2104912748794589515"
+    "https://x.com/xilo2991/article/2104912748794589515",
+    "https://x.com/SpaceX/status/1732824684683784516"
   ]
 }

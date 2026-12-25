@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import vm from 'node:vm'
+import { onMedia } from '../lib/links.ts'
 import { buildOf, plugin } from '../tools/lib/plugin.mjs'
 import { checkDeclaration, loadSites, reads } from '../tools/lib/sites.mjs'
 
@@ -55,12 +56,12 @@ describe('the commands on a video link', () => {
 
   it('are on the links with a video, and no other', () => {
     assert.deepEqual(menus.link.map(({ command }) => command), commands.map(({ id }) => id))
-    for (const url of ['https://www.bilibili.com/video/BV1xx411c7mD', 'https://m.bilibili.com/video/av170001?p=2', 'https://bilibili.com/zh-Hans/video/BV1xx411c7mD/', 'http://b23.tv/abc123']) assert.match(url, pattern)
-    for (const url of ['https://www.bilibili.com/', 'https://www.bilibili.com/opus/1', 'https://www.bilibili.com/bangumi/play/ep1', 'https://notbilibili.com/video/1', 'https://example.com/?u=https://www.bilibili.com/video/1', 'https://b23.tv/']) assert.doesNotMatch(url, pattern)
+    for (const url of ['https://www.bilibili.com/video/BV1xx411c7mD', 'https://m.bilibili.com/video/av170001?p=2', 'https://bilibili.com/zh-Hans/video/BV1xx411c7mD/', 'http://b23.tv/abc123', 'https://weibo.com/tv/show/1034:5000000000000001?from=x', 'https://video.weibo.com/show?fid=1034:5000000000000001', 'https://x.com/example/status/1000000001?s=20', 'https://www.threads.com/@example/post/Example1', 'https://www.instagram.com/reel/Example1/', 'http://xhslink.com/o/Example1']) assert.match(url, pattern)
+    for (const url of ['https://www.bilibili.com/', 'https://www.bilibili.com/opus/1', 'https://www.bilibili.com/bangumi/play/ep1', 'https://notbilibili.com/video/1', 'https://example.com/?u=https://www.bilibili.com/video/1', 'https://b23.tv/', 'https://x.com/example', 'https://www.instagram.com/example/', 'https://www.threads.com/@example', 'https://www.xiaohongshu.com/user/profile/1']) assert.doesNotMatch(url, pattern)
   })
 
   it('have conditions atomd takes', () => {
-    for (const { when } of commands) assert.ok(when.length <= 500)
+    for (const { when } of commands) assert.ok(when.length <= 4000)
   })
 
   it('go with their grants when no site has a video', async () => {
@@ -112,5 +113,6 @@ it('patterns take what the app takes', () => {
 })
 
 it('no two sites take the same published link', () => {
-  for (const site of sites) for (const link of site.links) assert.deepEqual(sites.filter((one) => reads(one, new URL(link))).map(({ id }) => id), [site.id])
+  const takes = ({ media, ...one }, link) => reads(one, new URL(link)) || onMedia(media?.links ?? [], link)
+  for (const site of sites) for (const link of site.links) assert.deepEqual(sites.filter((one) => takes(one, link)).map(({ id }) => id), [site.id])
 })

@@ -9,7 +9,8 @@ import { parseDouyinShareHtml } from '../../lib/engine/douyinToMarkdown/parse.ts
 import { isDouyinUrl, normalizeDouyinUrl } from '../../lib/engine/douyinToMarkdown/url.ts'
 import { image, paragraphs, settle, shortTitle, summary, tag } from '../../lib/body.ts'
 import type { Site, SiteContext, SiteNote } from '../../lib/site.ts'
-import { answered, arr, draw, type Json, locate, obj, str, UA } from './post.ts'
+import { arr, type Json, obj, str } from '../../lib/json.ts'
+import { answered, draw, locate, UA } from './post.ts'
 
 // url_list holds the same picture on several hosts and formats: the original
 // (`~noop`), else an unshrunk JPEG; never the watermarked copy.

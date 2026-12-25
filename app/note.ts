@@ -28,6 +28,17 @@ export function place(text: string, url: string, embed: string, covered = false)
   return [...lines.slice(0, at + 1), '', embed, ...(after.length ? after : [''])].join(eol)
 }
 
+/** A video as a clipped post has it: its picture, and a link to the site's own file, which soon leads nowhere. */
+const LINKED = /^!\[[^\]]*\]\([^)\n]*\)[ \t]*\r?\n\r?\n\[▶ Video\]\([^)\n]*\)/gm
+
+/** `text`, the clipped post of `url`, with `embeds` where it has its videos; null when it isn't that. */
+export function placeOver(text: string, url: string, embeds: string[]): string | null {
+  const lines = text.split(/\r?\n/)
+  if (paragraphWith(lines, bodyStart(lines), url) >= 0 || text.match(LINKED)?.length !== embeds.length) return null
+  let next = 0
+  return text.replace(LINKED, () => embeds[next++])
+}
+
 /** `text` with `words`: after the paragraph with `url`, else at the end of the note. */
 export function placeWords(text: string, url: string, words: string): string {
   const eol = text.includes('\r\n') ? '\r\n' : '\n'

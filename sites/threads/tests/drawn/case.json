@@ -1,0 +1,9 @@
+{
+  "url": "https://www.threads.net/@miller/post/Aexample002",
+  "fetch": {
+    "https://www.threads.com/@miller/post/Aexample002": "empty.html"
+  },
+  "render": {
+    "https://www.threads.com/@miller/post/Aexample002": "drawn.html"
+  }
+}

@@ -2,7 +2,9 @@
   "name": { "en": "Threads", "zh-CN": "Threads", "zh-TW": "Threads" },
   "hosts": ["threads.com", "threads.net"],
   "patterns": ["/@*/post/*"],
+  "media": ["threads.com/@*/post/*", "threads.net/@*/post/*"],
   "links": [
-    "https://www.threads.com/@zuck/post/DgfgliqGxvH"
+    "https://www.threads.com/@zuck/post/DgfgliqGxvH",
+    "https://www.threads.com/@natgeo/post/DhRMj9SnQXY"
   ]
 }

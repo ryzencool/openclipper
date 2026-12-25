@@ -5,7 +5,7 @@ import { readdir, unlink } from 'fs/promises'
 import { host } from 'nsh'
 import { onMedia } from '../lib/links.ts'
 import type { Line, Media, MediaContext, MediaKind, MediaSite } from '../lib/media.ts'
-import { fileName, place, placeWords } from './note.ts'
+import { fileName, place, placeOver, placeWords } from './note.ts'
 import { paragraphs } from './text.ts'
 import { say, type Word } from './words.ts'
 
@@ -65,12 +65,12 @@ export function start(sources: Source[]) {
   async function failed(job: Job, error: unknown) {
     const { path } = job
     if (error instanceof Refused && !['noModel', 'blocked', 'human'].includes(error.reason)) {
-      host.post('atomd.toast.show', { message: error.message, path })
+      host.post('atomd.toast.show', { message: error.message, path, failed: true })
       return
     }
     const settings = error instanceof Refused && error.reason === 'noModel'
     const message = error instanceof Refused ? error.message : t('failed', { why: messageOf(error).replace(/^(Error: )?ERR_\w+: /, '') })
-    const pressed = await host.call<boolean>('atomd.toast.show', { message, path, action: t(settings ? 'settings' : 'retry') }, { timeout: 0 })
+    const pressed = await host.call<boolean>('atomd.toast.show', { message, path, action: t(settings ? 'settings' : 'retry'), failed: true }, { timeout: 0 })
     if (!pressed) return
     if (settings) await host.call('atomd.commands.run', { id: 'atomd:settings' })
     else add(job)
@@ -101,57 +101,100 @@ export function start(sources: Source[]) {
     if (!source) throw refused('none')
     // Said before anything is downloaded.
     const canHear = kind !== 'speech' || (await host.call<{ stt: boolean }[]>('atomd.voice.listModels')).some(({ stt }) => stt)
+    let offline: unknown
     const found = await source.find({
       url,
       kind,
-      fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) }),
+      fetch: (input, init) =>
+        fetch(input, { ...init, signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) }).catch((error) => {
+          throw (offline = error)
+        }),
       render: (page, options) => orStopped(render(page, options), signal),
     })
-    if ('reason' in found) throw refused(found.reason)
+    // A site that went on after the network failed can't know what is there.
+    if ('reason' in found) throw offline ?? refused(found.reason)
     signal.throwIfAborted()
-    if (found.subtitles) {
-      await write(path, (text) => placeWords(text, written, spoken(found.subtitles!)))
-      return found.title
-    }
-    if (!canHear) throw refused('noModel')
+    const media = kind === 'video' ? found : found.filter(({ mute }) => !mute)
+    if (!media.length) throw refused('mute')
+    if (!canHear && !media.every(({ subtitles }) => subtitles)) throw refused('noModel')
 
-    const work = `${Date.now()}.mp4`
-    const sound = work.replace('.mp4', '.m4a')
-    const picture = work.replace('.mp4', '.jpg')
-    const whole = work.replace('.mp4', '-1.mp4')
+    const { title } = media[0]
+    const files: string[] = []
+    /** A file of its own to work in, gone at the end. */
+    const file = (end: string) => files[files.push(`${Date.now()}-${files.length}${end}`) - 1]
+    const several = (i: number) => (media.length > 1 ? `${i + 1}/${media.length} · ` : '')
     try {
-      await download(found, work, signal)
-      if (kind !== 'video') await host.call('atomd.media.write', { to: sound, tracks: [{ from: work, kind: 'audio' }] }, { timeout: 0 })
-      signal.throwIfAborted()
       if (kind === 'speech') {
-        shown = t('transcribing')
-        draw()
-        const words = spoken(await transcribe(sound, signal))
-        await write(path, (text) => placeWords(text, written, words))
-        return found.title
+        const words: string[] = []
+        let heard = false
+        for (const [i, one] of media.entries()) {
+          const sound = one.subtitles ? null : await soundOf(one, file, several(i), signal)
+          if (!one.subtitles && !sound) continue
+          heard = true
+          words.push(paragraphs(one.subtitles ?? (await transcribe(sound!, signal))))
+        }
+        const said = words.filter(Boolean).join('\n\n')
+        if (!said) throw refused(heard ? 'silent' : 'mute')
+        await write(path, (text) => placeWords(text, written, said))
+        return title
       }
-      const covered = kind === 'video' && (await cover(found, work, picture, whole))
-      signal.throwIfAborted()
-      const from = kind === 'audio' ? sound : covered ? whole : work
-      const { link } = await host.call<{ link: string }>('atomd.vault.attach', { to: path, name: fileName(found.title) + from.slice(-4), from }, { timeout: 0 })
-      await write(path, (text) => place(text, written, `![](${link})`, covered))
+      const saved: { from: string; covered: boolean }[] = []
+      for (const [i, one] of media.entries()) {
+        const from = kind === 'audio' && (await soundOf(one, file, several(i), signal))
+        if (from) saved.push({ from, covered: false })
+        else if (kind === 'video') saved.push(await videoOf(one, file, several(i), signal))
+      }
+      if (!saved.length) throw refused('mute')
+      const embeds: string[] = []
+      for (const [i, { from }] of saved.entries()) {
+        signal.throwIfAborted()
+        const name = fileName(title) + (saved.length > 1 ? ` ${i + 1}` : '') + from.slice(-4)
+        const { link } = await host.call<{ link: string }>('atomd.vault.attach', { to: path, name, from }, { timeout: 0 })
+        embeds.push(`![](${link})`)
+      }
+      await write(path, (text) => (kind === 'video' && placeOver(text, written, embeds)) || place(text, written, embeds.join('\n\n'), saved[0].covered))
     } finally {
-      await Promise.all([work, sound, picture, whole].map((file) => unlink(file).catch(() => {})))
+      await Promise.all(files.map((name) => unlink(name).catch(() => {})))
     }
-    return found.title
+    return title
   }
 
-  /** `from` as `to`, with the site's picture as its cover; whether it could be. */
-  async function cover({ cover, headers }: Media, from: string, picture: string, to: string): Promise<boolean> {
-    if (!cover) return false
+  /** The sound alone, null when there is none. `file` gives a name to work with, `part` says which of several it is. */
+  async function soundOf(media: Media, file: (end: string) => string, part: string, signal: AbortSignal): Promise<string | null> {
+    const whole = file('.mp4')
+    await download(media, whole, part, signal)
+    signal.throwIfAborted()
+    const to = file('.m4a')
+    try {
+      await host.call('atomd.media.write', { to, tracks: [{ from: whole, kind: 'audio' }] }, { timeout: 0 })
+    } catch (error) {
+      if (/has no audio track/.test(messageOf(error))) return null
+      throw error
+    }
+    await unlink(whole).catch(() => {})
+    return to
+  }
+
+  /** The video, with the site's picture as its cover when it could be. */
+  async function videoOf(media: Media, file: (end: string) => string, part: string, signal: AbortSignal): Promise<{ from: string; covered: boolean }> {
+    const from = file('.mp4')
+    await download(media, from, part, signal)
+    signal.throwIfAborted()
+    const { cover, headers, mute } = media
+    if (!cover) return { from, covered: false }
+    const picture = file('.jpg')
+    const to = file('.mp4')
+    const wrap = (...kinds: string[]) => host.call('atomd.media.write', { to, tracks: kinds.map((kind) => ({ from, kind })), cover: picture }, { timeout: 0 })
     try {
       await host.call('atomd.data.download', { url: cover, to: picture, headers }, { timeout: 30_000 })
-      await host.call('atomd.media.write', { to, tracks: [{ from, kind: 'video' }, { from, kind: 'audio' }], cover: picture }, { timeout: 0 })
-      return true
+      await (mute ? wrap('video') : wrap('video', 'audio').catch((error) => (/has no audio track/.test(messageOf(error)) ? wrap('video') : Promise.reject(error))))
+      // Several of them would fill a phone twice over.
+      await unlink(from).catch(() => {})
+      return { from: to, covered: true }
     } catch (error) {
-      // Stopped meanwhile. Else the video is as good without it (or has no sound).
+      // Stopped meanwhile. Else the video is as good without it.
       if (messageOf(error).includes('ERR_CANCELLED')) throw error
-      return false
+      return { from, covered: false }
     }
   }
 
@@ -172,24 +215,21 @@ export function start(sources: Source[]) {
     }
   }
 
-  function spoken(lines: Line[]): string {
-    const words = paragraphs(lines)
-    if (!words) throw refused('silent')
-    return words
-  }
-
   /** What is said in `from`, by the speech model the user set up. */
   async function transcribe(from: string, signal: AbortSignal): Promise<Line[]> {
+    signal.throwIfAborted()
+    shown = t('transcribing')
+    draw()
     const heard = host.call<{ text: string; segments: { startMs?: number; endMs?: number; text: string }[] }>('atomd.voice.transcribe', { from, timestamps: true }, { timeout: 0 })
     const { text, segments } = await orStopped(heard, signal)
     if (!segments.length) return [{ from: 0, to: 0, text }]
     return segments.map(({ startMs = 0, endMs = startMs, text }) => ({ from: startMs / 1000, to: endMs / 1000, text }))
   }
 
-  async function download({ urls, headers }: Media, to: string, signal: AbortSignal) {
+  async function download({ urls, headers }: Media, to: string, part: string, signal: AbortSignal) {
     const progress = host.on<{ to: string; received: number; total: number | null }>('atomd.data.progress', ({ to: file, received, total }) => {
       if (file !== to) return
-      shown = t('downloading', { progress: total ? `${Math.floor((received / total) * 100)}%` : `${(received / 1e6).toFixed(0)} MB` })
+      shown = t('downloading', { progress: part + (total ? `${Math.floor((received / total) * 100)}%` : `${(received / 1e6).toFixed(0)} MB`) })
       draw()
     })
     const cancel = () => void host.call('atomd.data.cancelDownload', { to }).catch(() => {})
@@ -226,7 +266,7 @@ export function start(sources: Source[]) {
 
   // What a download left when atomd was closed on it.
   void readdir('.')
-    .then((names) => Promise.all(names.filter((name) => /^\d+(-1)?\.(mp4|m4a|jpg)(\.part)?$/.test(name)).map((name) => unlink(name))))
+    .then((names) => Promise.all(names.filter((name) => /^\d+(-\d+)?\.(mp4|m4a|jpg)(\.part)?$/.test(name)).map((name) => unlink(name))))
     .catch(() => {})
 }
 

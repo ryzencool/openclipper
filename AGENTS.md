@@ -42,7 +42,7 @@ refused. If it asks for a login or a captcha, stop there and say so.
 | `hosts` | Lowercase host names. Each covers its subdomains |
 | `patterns` | The links to read; every link of the hosts when left out |
 | `media` | The links with a video or sound to save (see `media.ts`). Left out by most sites |
-| `links` | At most two real public links for the daily check, without sharing parameters. `[]` when there is none to publish |
+| `links` | At most two real public links for the daily check, without sharing parameters. With a `media.ts`, one of them has a video. `[]` when there is none to publish |
 | `rules` | How to read the page. Left out when there is a `site.ts` |
 
 The folder's name is the site's id: lowercase letters, digits, `-` and `_`.
@@ -150,16 +150,21 @@ in [`bilibili`](sites/bilibili/media.ts).
 - It runs only when the user pressed a command, in atomd itself, where there is no DOM.
 - `render` draws a page out of sight, for what only the page's own scripts can ask for:
   `waitFor` asks and leaves the answer in the page as JSON ([`douyin`](sites/douyin/media.ts)).
+- It returns the videos of the link in their order, mostly one. A post with none, or with
+  pictures only: `{ reason: 'none' }`. `pick` chooses among the files of one video.
+- When `site.ts` needs the same data, both take it from a `post.ts` ([`weibo`](sites/weibo/post.ts)).
 - Give what the site's own player gives a visitor without an account. Paid, private
   or protected (DRM) videos, and those whose author turned off downloads: return the
   reason.
 - One MP4 file, whole or in fragments. A playlist of pieces (HLS) can't be saved yet.
 - `cover` is the video's picture, a JPEG or a PNG, no larger than a screen needs. It
   goes into the file, and takes the place of the picture the clipped page starts with.
-- For `audio`, the smallest file with the best sound: often a track of its own.
+- For `audio`, the smallest file with the best sound: often a track of its own. `mute`
+  when the site says there is none.
 - For `speech`, the smallest file with any sound, as it is only written down; with
   `subtitles` nothing is downloaded. Only subtitles a visitor without an account
   gets.
+- Let `fetch` reject: a reason given after the network failed is shown as that failure.
 - `npm run check-live -- <site>` finds the videos of the real `links`. Offline tests
   are in `test/app.test.mjs`.
 

@@ -8,7 +8,8 @@
 import type { RenderOptions } from './site.ts'
 
 export type MediaSite = {
-  find: (ctx: MediaContext) => Promise<Media | { reason: NoMedia }>
+  /** What is behind the link, in its order: a post may hold several videos. */
+  find: (ctx: MediaContext) => Promise<Media[] | { reason: NoMedia }>
 }
 
 export type MediaContext = {
@@ -44,6 +45,8 @@ export type Media = {
   headers?: Record<string, string>
   /** Its picture, a JPEG or a PNG: a video's file gets it as its cover. Asked for with `headers` too. */
   cover?: string
+  /** The site says that it has no sound. */
+  mute?: boolean
   /** For `speech`: the subtitles, when the site gives them to any visitor. Then nothing is downloaded. */
   subtitles?: Line[]
 }
@@ -55,6 +58,30 @@ export type Line = { from: number; to: number; text: string }
  * `none`: the link leads to no video. `paid`: only who paid may watch it.
  * `closed`: its author turned off downloads.
  * `login`: only who signed in may. `gone`: taken down. `blocked`: the site
- * refused. `human`: it wants a person to pass a check first.
+ * refused. `human`: it wants a person to pass a check first. `expired`: the
+ * link opens for a while only.
  */
-export type NoMedia = 'none' | 'paid' | 'closed' | 'login' | 'gone' | 'blocked' | 'human' | 'unreadable'
+export type NoMedia = 'none' | 'paid' | 'closed' | 'login' | 'gone' | 'blocked' | 'human' | 'expired' | 'unreadable'
+
+/** One of the files a site offers of the same video. */
+export type File = {
+  /** The file, and the same one elsewhere. */
+  urls: string[]
+  /** Of its shorter side: 1080 for 1080p. */
+  height: number
+  /** In bytes, or its bit rate: only compared with the others'. */
+  size: number
+  /** Its sound's bit rate, when it isn't the same in all of them. */
+  sound?: number
+  /** Its picture isn't H.264, the only one every player plays. */
+  other?: boolean
+}
+
+/** Of the same video's files the one to download for `kind`. */
+export function pick(files: File[], kind: MediaKind): File | undefined {
+  const small = files.toSorted((a, b) => a.size - b.size)
+  if (kind === 'speech') return small[0]
+  if (kind === 'audio') return small.toSorted((a, b) => (b.sound ?? 0) - (a.sound ?? 0))[0]
+  const plain = small.filter(({ other, height }) => !other && height <= 1080)
+  return plain.toSorted((a, b) => b.height - a.height || b.size - a.size)[0] ?? small.at(-1)
+}

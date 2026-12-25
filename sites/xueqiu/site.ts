@@ -3,7 +3,8 @@
 // with Aliyun's script check, so the page is drawn in a web view when needed.
 import { image, settle, shortTitle, summary } from '../../lib/body.ts'
 import type { Site } from '../../lib/site.ts'
-import { beijing, getPage, jsonAfter, onHost, toMarkdown } from '../../lib/article.ts'
+import { beijing, getPage, onHost, toMarkdown } from '../../lib/article.ts'
+import { jsonAfter } from '../../lib/json.ts'
 
 const POST = /^\/(\d+)\/(\d+)/
 

@@ -2,7 +2,9 @@
   "name": { "en": "Instagram", "zh-CN": "Instagram", "zh-TW": "Instagram" },
   "hosts": ["instagram.com"],
   "patterns": ["/p/*", "/reel/*", "/reels/*", "/tv/*", "/*/p/*", "/*/reel/*", "/*/reels/*", "/*/tv/*"],
+  "media": ["instagram.com/p/*", "instagram.com/reel/*", "instagram.com/reels/*", "instagram.com/tv/*", "instagram.com/*/p/*", "instagram.com/*/reel/*"],
   "links": [
-    "https://www.instagram.com/natgeo/p/DgoMWfUDEKh/"
+    "https://www.instagram.com/natgeo/p/DgoMWfUDEKh/",
+    "https://www.instagram.com/reel/DhVXif0gKQu/"
   ]
 }

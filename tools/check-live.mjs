@@ -9,11 +9,14 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
+import { onMedia } from '../lib/links.ts'
 import { live, mediaFailure } from './lib/live.mjs'
-import { loadSite, siteIds } from './lib/sites.mjs'
+import { loadSite, reads, siteIds } from './lib/sites.mjs'
 
 const { positionals, values } = parseArgs({ allowPositionals: true, options: { state: { type: 'string' } } })
 const TRIES = [{ plain: false, after: 0 }, { plain: true, after: 5_000 }, { plain: true, after: 30_000 }]
+
+const NONE = 'video: none'
 
 const sites = (positionals.length ? positionals : siteIds()).map(loadSite)
 const before = values.state && existsSync(values.state) ? JSON.parse(readFileSync(values.state, 'utf8')) : {}
@@ -27,10 +30,15 @@ for (const site of sites) {
     continue
   }
   const failures = []
+  const without = []
   for (const link of site.links) {
     const why = await failure(site, link)
-    if (why) failures.push(`${why}: ${link}`)
+    // A post of words and pictures.
+    if (why === NONE) without.push(link)
+    else if (why) failures.push(`${why}: ${link}`)
   }
+  const filmed = site.links.filter((link) => site.media && onMedia(site.media.links, link))
+  if (filmed.length && without.length === filmed.length) failures.push(`${NONE}: ${without.join(' ')}`)
   const last = before[site.id] ?? { read: null, failed: 0 }
   state[site.id] = failures.length ? { ...last, failed: last.failed + 1 } : { read: new Date().toISOString().slice(0, 10), failed: 0 }
   const broken = failures.length > 0 && (!values.state || (last.read !== null && last.failed >= 1))
@@ -52,11 +60,11 @@ async function failure(site, link) {
     await new Promise((resolve) => setTimeout(resolve, after))
     const reader = await live([site], { plain })
     try {
-      const clip = await reader.clip(link)
+      // Some links are only taken for their video.
+      const clip = reads(site, new URL(link)) ? await reader.clip(link) : { title: link }
       const read = clip && !clip.reason && clip.title
-      if (read) why = await mediaFailure(site, link, reader.network)
-      if (read && !why) return ''
-      if (!read) why = clip ? (clip.reason ?? 'no title') : 'not taken by this site'
+      why = read ? await mediaFailure(site, link, reader.network) : clip ? (clip.reason ?? 'no title') : 'not taken by this site'
+      if (!why || why === NONE) return why
       // Taken down: the link has to be replaced, trying again won't help.
       if (why === 'gone') return why
     } catch (error) {

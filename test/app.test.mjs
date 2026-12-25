@@ -2,7 +2,7 @@
 // link's command pressed, up to the note with the file in it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { fileName, place, placeWords } from '../app/note.ts'
+import { fileName, place, placeOver, placeWords } from '../app/note.ts'
 import { paragraphs } from '../app/text.ts'
 import { plugin } from '../tools/lib/plugin.mjs'
 import { loadSites } from '../tools/lib/sites.mjs'
@@ -29,9 +29,9 @@ const POST = {
   },
 }
 
-function atomd({ post = POST, view = { code: 0, data: VIEW }, notes = { 'Notes/A.md': NOTE }, handlers = {}, redirect, subtitles = [] } = {}) {
+function atomd({ web, post = POST, view = { code: 0, data: VIEW }, notes = { 'Notes/A.md': NOTE }, handlers = {}, redirect, subtitles = [] } = {}) {
   const listeners = new Map()
-  const app = { asked: [], calls: [], toasts: [], about: [], status: [], removed: [], notes }
+  const app = { asked: [], calls: [], toasts: [], about: [], failed: [], status: [], removed: [], notes }
   const emit = (name, data) => listeners.get(name)?.forEach((listener) => listener(data))
   const answers = {
     'atomd.data.download': ({ to }) => {
@@ -43,7 +43,7 @@ function atomd({ post = POST, view = { code: 0, data: VIEW }, notes = { 'Notes/A
     'atomd.media.write': ({ to }) => ({ path: to, size: 10 }),
     'atomd.commands.run': () => true,
     // A message with a way on: not taken, unless the test says so.
-    'atomd.toast.show': ({ message }, { toasts }) => void toasts.push(message) ?? false,
+    'atomd.toast.show': ({ message, failed }, app) => void (app.toasts.push(message), app.failed.push(Boolean(failed))) ?? false,
     'atomd.voice.listModels': () => [{ id: 'system/default', stt: false }, { id: 'mine/whisper', stt: true }],
     'atomd.voice.transcribe': () => ({ text: 'Hello. Bye.', segments: [{ startMs: 0, endMs: 900, text: 'Hello.' }, { startMs: 1000, endMs: 1900, text: 'Bye.' }] }),
     'atomd.vault.attach': ({ to, name }) => ({ link: `${to.split('/').at(-1).replace('.md', '')}.assets/${name}` }),
@@ -71,7 +71,7 @@ function atomd({ post = POST, view = { code: 0, data: VIEW }, notes = { 'Notes/A
       return answers[name](data, app)
     },
     post(name, data) {
-      if (name === 'atomd.toast.show') app.toasts.push(data.message), app.about.push(data.path)
+      if (name === 'atomd.toast.show') app.toasts.push(data.message), app.about.push(data.path), app.failed.push(Boolean(data.failed))
       else if (name === 'atomd.statusBar.set') app.status.push(data.text)
       else assert.fail(name)
     },
@@ -79,6 +79,7 @@ function atomd({ post = POST, view = { code: 0, data: VIEW }, notes = { 'Notes/A
   const fetch = async (url, init) => {
     app.asked.push({ url, headers: init.headers })
     if (redirect instanceof Error) throw redirect
+    if (web) return web(url, init) ?? assert.fail(url)
     if (redirect && url.startsWith('https://b23.tv/')) return new Response(null, { status: 302, headers: { location: redirect } })
     if (url === DOUYIN) return new Response(null, { status: 302, headers: { location: 'https://www.iesdouyin.com/share/video/7000000000000000001/?region=CN' } })
     if (url.includes('/view?')) return Response.json(view)
@@ -108,7 +109,7 @@ describe('saving from a link', () => {
     assert.deepEqual(app.toasts, ['Saved “A: talk P2 Middle”'])
     assert.equal(app.notes['Notes/A.md'], `Watch [this](${LINK}) tonight.\n\n![](A.assets/A talk P2 Middle.mp4)\n\nAnd write.\n`)
     // Which note it is about is said all along.
-    assert.deepEqual(app.about, ['Notes/A.md'])
+    assert.deepEqual([app.about, app.failed], [['Notes/A.md'], [false]])
     const [download, picture] = app.of('atomd.data.download')
     assert.equal(download.url, 'https://cdn.example/whole.mp4')
     assert.equal(download.headers.Referer, 'https://www.bilibili.com/')
@@ -288,7 +289,7 @@ describe('saving from a link', () => {
       const app = atomd(options)
       app.press('save-video', link)
       await app.done()
-      assert.deepEqual(app.toasts, [why])
+      assert.deepEqual([app.toasts, app.failed], [[why], [true]])
       assert.deepEqual(app.calls.filter(([name]) => name !== 'atomd.toast.show'), [])
       assert.equal(app.notes['Notes/A.md'], NOTE)
     })
@@ -335,6 +336,217 @@ it('a network that fails is not a link without a video', async () => {
   app.press('save-video', 'https://b23.tv/abc')
   await app.done()
   assert.deepEqual(app.toasts, ['Couldn’t save it: offline'])
+})
+
+// ---- The sites with whole MP4s ------------------------------------------------------
+
+/** An answer as `fetch` gives it, from `url`. */
+const answer = (body, url = '', status = 200) => Object.defineProperty(new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }), 'url', { value: url })
+const script = (data) => `<script type="application/json" data-sjs>${JSON.stringify(data)}</script>`
+
+/** The command `id` on `link` in a note, with the network `web`. */
+async function press(id, link, web, options = {}) {
+  const app = atomd({ notes: { 'Notes/A.md': `[this](${link})\n` }, web, ...options })
+  app.press(id, link)
+  await app.done()
+  return app
+}
+const downloads = (app) => app.of('atomd.data.download').map(({ url }) => url)
+const names = (app) => app.of('atomd.vault.attach').map(({ name }) => name)
+
+describe('X', () => {
+  const LINK = 'https://x.com/example/status/1000000001'
+  const item = (name, type = 'video') => ({
+    type,
+    thumbnail_url: `https://pbs.example/${name}.jpg`,
+    width: 1920,
+    height: 1080,
+    formats: [
+      { url: `https://video.example/${name}.m3u8`, container: 'm3u8' },
+      ...[['480x270', 256_000], ['1280x720', 2_176_000], ['1920x1080', 10_368_000]].map(([size, bitrate]) => ({ url: `https://video.example/${name}/vid/avc1/${size}/a.mp4`, bitrate, container: 'mp4', codec: 'h264' })),
+    ],
+  })
+  const tweet = (all, more = {}) => () => Response.json({ code: 200, tweet: { text: 'A launch\nseen from afar https://t.co/x', author: { screen_name: 'example' }, media: { all }, ...more } })
+  const file = (name, size) => `https://video.example/${name}/vid/avc1/${size}/a.mp4`
+
+  it('takes the largest for the video, the best sound, the smallest to write down', async () => {
+    const web = tweet([item('a')])
+    const video = await press('save-video', LINK, web)
+    assert.deepEqual([video.asked[0].url, ...downloads(video)], ['https://api.fxtwitter.com/status/1000000001', file('a', '1920x1080'), 'https://pbs.example/a.jpg'])
+    assert.deepEqual(names(video), ['A launch.mp4'])
+    assert.deepEqual(downloads(await press('save-audio', LINK, web)), [file('a', '1280x720')])
+    assert.deepEqual(downloads(await press('save-text', LINK, web)), [file('a', '480x270')])
+  })
+
+  it('takes all of a post, the one a link means, or the quoted post’s', async () => {
+    const web = tweet([item('a'), { type: 'photo' }, item('b')])
+    const app = await press('save-video', LINK, web)
+    assert.deepEqual(names(app), ['A launch 1.mp4', 'A launch 2.mp4'])
+    assert.equal(app.notes['Notes/A.md'], `[this](${LINK})\n\n![](A.assets/A launch 1.mp4)\n\n![](A.assets/A launch 2.mp4)\n`)
+    assert.deepEqual(app.status, ['Finding the video…', 'Downloading 1/2 · 50%', 'Downloading 2/2 · 50%', null])
+    assert.deepEqual(downloads(await press('save-video', `${LINK}/video/3`, web)), [file('b', '1920x1080'), 'https://pbs.example/b.jpg'])
+    const quoted = await press('save-video', LINK, tweet([], { quote: { text: 'Quoted', media: { all: [item('q')] } } }))
+    assert.deepEqual(names(quoted), ['Quoted.mp4'])
+  })
+
+  it('knows that a GIF has no sound', async () => {
+    const app = await press('save-video', LINK, tweet([item('a', 'gif')]))
+    assert.deepEqual(app.of('atomd.media.write')[0].tracks.map(({ kind }) => kind), ['video'])
+    const heard = await press('save-audio', LINK, tweet([item('a', 'gif')]))
+    assert.deepEqual([heard.toasts, downloads(heard)], [['This video has no sound'], []])
+  })
+
+  it('says why there is none', async () => {
+    const said = async (web) => (await press('save-video', LINK, web)).toasts[0]
+    assert.equal(await said(tweet([{ type: 'photo' }])), 'There is no video behind this link')
+    assert.equal(await said(() => answer({ code: 404 }, '', 404)), 'The video was taken down')
+    assert.equal(await said(() => answer({ code: 401 }, '', 401)), 'This video can only be watched signed in')
+  })
+})
+
+describe('微博', () => {
+  const LINK = 'https://weibo.com/1000000001/ExAmPlE01'
+  const VIDEO = { mid: 5000000000000001, title: '示例的微博视频', text: '<a href="//huati">#示例#</a> 一段话<br />第二行', cover_image: '//wx.example/a.jpg', urls: { '高清 1080P': '//f.example/1080.mp4', '高清 720P': '//f.example/720.mp4', '标清 480P': '//f.example/480.mp4' } }
+  const page = (status) => `<script>var $render_data = [${JSON.stringify({ status })}][0] || {};</script>`
+  const filmed = { page_info: { type: 'video', object_id: '1034:5000000000000002' } }
+  const site = (status, video = VIDEO) => (url) => {
+    if (url.includes('genvisitor2')) return new Response('window.visitor_gray_callback && visitor_gray_callback({"data":{"sub":"s","subp":"p"}});')
+    if (url.startsWith('https://m.weibo.cn/detail/')) return new Response(typeof status === 'string' ? status : page(status))
+    if (url.startsWith('https://h5.video.weibo.com/api/component')) return Response.json({ data: { Component_Play_Playinfo: video } })
+  }
+
+  it('asks for the post’s video as its own page does', async () => {
+    const app = await press('save-video', LINK, site(filmed))
+    assert.match(app.asked.at(-1).url, /show%2F1034%3A5000000000000002$/)
+    assert.deepEqual(downloads(app), ['https://f.example/1080.mp4', 'https://wx.example/a.jpg'])
+    assert.deepEqual(names(app), ['一段话 第二行.mp4'])
+    assert.deepEqual(downloads(await press('save-audio', LINK, site(filmed))), ['https://f.example/720.mp4'])
+    assert.deepEqual(downloads(await press('save-text', LINK, site(filmed))), ['https://f.example/480.mp4'])
+  })
+
+  it('takes the video of a post passed on, and a link to the video itself', async () => {
+    assert.equal(downloads(await press('save-video', LINK, site({ retweeted_status: filmed })))[0], 'https://f.example/1080.mp4')
+    const app = await press('save-video', 'https://video.weibo.com/show?fid=1034:5000000000000002', site(null, { ...VIDEO, title: '示例片名' }))
+    assert.deepEqual(names(app), ['示例片名.mp4'])
+  })
+
+  it('says why there is none', async () => {
+    const said = async (...given) => (await press('save-video', LINK, site(...given))).toasts[0]
+    assert.equal(await said({ text: 'words' }), 'There is no video behind this link')
+    assert.equal(await said('<p>该微博不存在</p>'), 'The video was taken down')
+    assert.equal(await said(filmed, { ...VIDEO, is_paid: true }), 'A paid video or an episode can’t be saved')
+  })
+})
+
+describe('小红书', () => {
+  const NOTE = 'https://www.xiaohongshu.com/explore/100000000000000000000001?xsec_token=token'
+  const stream = (name, height, size, audioBitrate) => ({ masterUrl: `http://sns.example/${name}.mp4`, backupUrls: [`http://spare.example/${name}.mp4`], width: (height * 9) / 16, height, size, audioBitrate })
+  const note = (more) => ({
+    type: 'video',
+    title: '',
+    desc: '示例笔记#话题[话题]#',
+    imageList: [{ url: 'http://pic.example/a.jpg' }],
+    video: { media: { stream: { h264: [stream('plain', 1280, 200, 64_000)], h265: [stream('small', 1280, 100, 64_000), stream('loud', 1280, 150, 128_000)], av1: [] } } },
+    ...more,
+  })
+  const page = (one) => answer(`<script>window.__INITIAL_STATE__={"a":undefined,"noteData":{"data":{"noteData":${JSON.stringify(one)}}}}</script>`, NOTE)
+
+  it('takes the file every player plays, and the best sound', async () => {
+    const app = await press('save-video', NOTE, () => page(note()))
+    assert.deepEqual(downloads(app), ['https://sns.example/plain.mp4', 'https://pic.example/a.jpg'])
+    assert.deepEqual(names(app), ['示例笔记.mp4'])
+    assert.deepEqual(downloads(await press('save-audio', NOTE, () => page(note()))), ['https://sns.example/loud.mp4'])
+    assert.deepEqual(downloads(await press('save-text', NOTE, () => page(note()))), ['https://sns.example/small.mp4'])
+  })
+
+  it('reads the computer’s page too, and follows a short link', async () => {
+    const web = (url) => {
+      if (url === 'https://xhslink.cn/o/Example') return new Response(null, { status: 302, headers: { location: NOTE } })
+      return answer(`<script>window.__INITIAL_STATE__={"note":{"firstNoteId":"n","noteDetailMap":{"n":{"note":${JSON.stringify(note({ title: '标题' }))}}}}}</script>`, NOTE)
+    }
+    assert.deepEqual(names(await press('save-video', 'https://xhslink.cn/o/Example', web)), ['标题.mp4'])
+  })
+
+  it('says why there is none', async () => {
+    const said = async (web) => (await press('save-video', NOTE, web)).toasts[0]
+    assert.equal(await said(() => page(note({ type: 'normal' }))), 'There is no video behind this link')
+    assert.equal(await said(() => answer('<p>404</p>', 'https://www.xiaohongshu.com/404/sec_1')), 'This link no longer opens; copy it from the site again')
+    // The network failed, which says nothing about the note.
+    assert.equal(await said(() => { throw new TypeError('offline') }), 'Couldn’t save it: offline')
+  })
+})
+
+describe('Instagram', () => {
+  const LINK = 'https://www.instagram.com/reel/Example1/'
+  const page = (media) => () => new Response(`<script>{"contextJSON":${JSON.stringify(JSON.stringify({ gql_data: { shortcode_media: media } }))}}</script>`)
+  const caption = { edge_media_to_caption: { edges: [{ node: { text: 'A caption\nand more' } }] } }
+  const video = (name) => ({ is_video: true, video_url: `https://cdn.example/${name}.mp4`, display_url: `https://cdn.example/${name}.jpg` })
+
+  it('takes a reel, and the videos among a post’s pictures', async () => {
+    const reel = await press('save-video', LINK, page({ ...caption, ...video('a') }))
+    assert.equal(reel.asked[0].url, 'https://www.instagram.com/p/Example1/embed/captioned/')
+    assert.deepEqual([downloads(reel), names(reel)], [['https://cdn.example/a.mp4', 'https://cdn.example/a.jpg'], ['A caption.mp4']])
+    const post = await press('save-text', LINK, page({ ...caption, edge_sidecar_to_children: { edges: [{ node: video('a') }, { node: { is_video: false } }, { node: video('b') }] } }))
+    assert.deepEqual(downloads(post), ['https://cdn.example/a.mp4', 'https://cdn.example/b.mp4'])
+    assert.equal(post.notes['Notes/A.md'], `[this](${LINK})\n\nHello. Bye.\n\nHello. Bye.\n`)
+  })
+
+  it('finds out from the file that it has no sound', async () => {
+    const write = ({ to, tracks }) => {
+      if (tracks.some(({ kind }) => kind === 'audio')) throw new Error('ERR_INVALID: “1.mp4” has no audio track.')
+      return { path: to }
+    }
+    const heard = await press('save-audio', LINK, page(video('a')), { handlers: { 'atomd.media.write': write } })
+    assert.deepEqual(heard.toasts, ['This video has no sound'])
+    // One of two: the other's is kept.
+    let first = true
+    const one = await press('save-audio', LINK, page({ ...caption, edge_sidecar_to_children: { edges: [{ node: video('a') }, { node: video('b') }] } }), { handlers: { 'atomd.media.write': (data) => (first ? ((first = false), write(data)) : { path: data.to }) } })
+    assert.deepEqual([one.toasts, names(one)], [['Saved “A caption”'], ['A caption.m4a']])
+    const seen = await press('save-video', LINK, page({ ...caption, ...video('a') }), { handlers: { 'atomd.media.write': write } })
+    assert.equal(seen.of('atomd.vault.attach')[0].from, seen.of('atomd.media.write').at(-1).to)
+  })
+
+  it('says why there is none', async () => {
+    const said = async (web) => (await press('save-video', LINK, web)).toasts[0]
+    assert.equal(await said(page({ is_video: false })), 'There is no video behind this link')
+    assert.equal(await said(() => new Response('<p>may have been removed</p>')), 'The video was taken down')
+  })
+})
+
+describe('Threads', () => {
+  const LINK = 'https://www.threads.com/@example/post/Example1'
+  const video = (name, more) => ({ video_versions: [101, 102].map((type) => ({ type, url: `https://cdn.example/${name}.mp4` })), image_versions2: { candidates: [{ width: 320, url: 'https://cdn.example/s.jpg' }, { width: 640, url: `https://cdn.example/${name}.jpg` }] }, has_audio: true, ...more })
+  const post = (more) => ({ code: 'Example1', user: { username: 'example' }, caption: { text: 'Words' }, ...more })
+  const page = (one) => `<html><head>${script({ thread_items: [{ post: one }] })}</head></html>`
+
+  it('asks as a browser that opens the page, and draws it when that gives nothing', async () => {
+    const app = await press('save-video', LINK, () => answer(page(post(video('a'))), LINK))
+    assert.equal(app.asked[0].headers['Sec-Fetch-Mode'], 'navigate')
+    assert.deepEqual([downloads(app), names(app)], [['https://cdn.example/a.mp4', 'https://cdn.example/a.jpg'], ['Words.mp4']])
+    const drawn = await press('save-video', LINK, () => answer('<html></html>', LINK), { handlers: { 'atomd.web.render': ({ url }) => ({ html: page(post(video('b'))), url }) } })
+    assert.equal(downloads(drawn)[0], 'https://cdn.example/b.mp4')
+  })
+
+  it('leaves out of the sound what has none', async () => {
+    const web = () => answer(page(post({ carousel_media: [video('a', { has_audio: false }), {}, video('b')] })), LINK)
+    assert.deepEqual(downloads(await press('save-audio', LINK, web)), ['https://cdn.example/b.mp4'])
+    assert.equal(names(await press('save-video', LINK, web)).length, 2)
+  })
+
+  it('says why there is none', async () => {
+    const said = async (web) => (await press('save-video', LINK, web)).toasts[0]
+    assert.equal(await said(() => answer(page(post()), LINK)), 'There is no video behind this link')
+    assert.equal(await said(() => answer('', 'https://www.threads.com/?error=invalid_post')), 'The video was taken down')
+  })
+})
+
+it('puts the videos of a clipped post where its links to them are', () => {
+  const linked = (name) => `![](A.assets/${name}.jpg)\n\n[▶ Video](https://cdn.example/${name}.mp4?e=1)`
+  const text = `---\nsource: https://v/1\n---\n\nWords\n\n${linked('a')}\n\n![](A.assets/p.jpg)\n\n${linked('b')}\n`
+  assert.equal(placeOver(text, 'https://v/1', ['![](1.mp4)', '![](2.mp4)']), '---\nsource: https://v/1\n---\n\nWords\n\n![](1.mp4)\n\n![](A.assets/p.jpg)\n\n![](2.mp4)\n')
+  // Not as many, or another note that only links the post.
+  assert.equal(placeOver(text, 'https://v/1', ['![](1.mp4)']), null)
+  assert.equal(placeOver(`https://v/1\n\n${linked('a')}\n`, 'https://v/1', ['![](1.mp4)']), null)
 })
 
 describe('where the file goes in a note', () => {

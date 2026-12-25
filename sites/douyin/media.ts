@@ -1,10 +1,9 @@
 // The files of a 抖音 video, as its page's own player gets them for a visitor
 // who isn't signed in: whole MP4s in many sizes, all with the same sound.
-import type { MediaSite } from '../../lib/media.ts'
 import { shortTitle } from '../../lib/body.ts'
-import { answered, arr, checking, draw, locate, obj, str, UA } from './post.ts'
-
-type File = { urls: string[]; size: number; height: number; h265: boolean }
+import { arr, obj, str } from '../../lib/json.ts'
+import { pick, type File, type MediaSite } from '../../lib/media.ts'
+import { answered, checking, draw, locate, UA } from './post.ts'
 
 export default {
   async find({ url, kind, fetch, render }) {
@@ -24,21 +23,17 @@ export default {
     // `dash` holds the picture alone, its sound elsewhere.
     const files = arr(video.bit_rate).map(obj).filter(({ format }) => format !== 'dash').map(({ play_addr, is_h265 }): File => {
       const { url_list, data_size, width, height } = obj(play_addr)
-      return { urls: arr(url_list).map(str).filter(Boolean), size: Number(data_size), height: Math.min(Number(width), Number(height)), h265: Boolean(is_h265) }
+      return { urls: arr(url_list).map(str).filter(Boolean), size: Number(data_size), height: Math.min(Number(width), Number(height)), other: Boolean(is_h265) }
     }).filter(({ urls }) => urls.length > 0)
-    files.sort((a, b) => a.size - b.size)
-    // Every player plays H.264, not every one H.265.
-    const plain = files.filter(({ h265, height }) => !h265 && height <= 1080)
-    const best = plain.toSorted((a, b) => b.height - a.height || b.size - a.size)[0] ?? files.at(-1)
-    const file = kind === 'video' ? best : files[0]
+    const file = pick(files, kind)
     if (!file) return { reason: 'unreadable' }
     const title = str(aweme.item_title) || str(aweme.desc)
-    return {
+    return [{
       title: shortTitle(title.replace(/#[^\s#]+/g, '').trim() || title) || '抖音视频',
       urls: file.urls,
       // Some of the servers with the files answer 403 without it.
       headers: { 'User-Agent': UA, Referer: 'https://www.douyin.com/' },
       cover: arr(obj(video.origin_cover).url_list).map(str).find((picture) => /\.jpe?g/i.test(picture)),
-    }
+    }]
   },
 } satisfies MediaSite

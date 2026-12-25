@@ -78,56 +78,6 @@ export function ldJson(doc: Document): any[] {
   return out
 }
 
-/**
- * The JSON value that follows `marker` (`window.__INITIAL_STATE__=`) in the
- * page's source, by matching its brackets; null when there's none.
- */
-export function jsonAfter(source: string, marker: string | RegExp): any {
-  let start: number
-  if (typeof marker === 'string') {
-    const at = source.indexOf(marker)
-    if (at < 0) return null
-    start = at + marker.length
-  } else {
-    const match = marker.exec(source)
-    if (!match) return null
-    start = match.index + match[0].length
-  }
-  while (start < source.length && source[start] !== '{' && source[start] !== '[') {
-    if (!/[\s=:(]/.test(source[start])) return null
-    start++
-  }
-  let depth = 0
-  let quote = ''
-  for (let i = start; i < source.length; i++) {
-    const c = source[i]
-    if (quote) {
-      if (c === '\\') i++
-      else if (c === quote) quote = ''
-      continue
-    }
-    if (c === '"' || c === "'") quote = c
-    else if (c === '{' || c === '[') depth++
-    else if (c === '}' || c === ']') {
-      depth--
-      if (depth === 0) {
-        const raw = source.slice(start, i + 1)
-        try {
-          return JSON.parse(raw)
-        } catch {
-          try {
-            // `undefined` where JSON wants a value (Vue/Nuxt states).
-            return JSON.parse(raw.replace(/:\s*undefined\b/g, ':null'))
-          } catch {
-            return null
-          }
-        }
-      }
-    }
-  }
-  return null
-}
-
 const LAZY_SRC = ['data-src', 'data-original', 'data-actualsrc', 'data-original-src', 'data-lazy-src', 'data-url', 'original', 'data-ks-lazyload']
 
 /** Pictures take their real source (lazy loaders keep it in `data-*`), links and pictures become absolute. */

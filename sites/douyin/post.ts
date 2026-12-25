@@ -6,6 +6,7 @@
 // script) asks for the post, and its answer is left in the page as
 // `<script id="atomd-douyin">`.
 import { normalizeDouyinUrl } from '../../lib/engine/douyinToMarkdown/url.ts'
+import { obj, type Json } from '../../lib/json.ts'
 import type { MediaContext } from '../../lib/media.ts'
 import type { SiteContext } from '../../lib/site.ts'
 
@@ -13,11 +14,6 @@ export const UA =
   'Mozilla/5.0 (Linux; Android 12; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'
 const POST_ID = /\/(?:share\/)?(?:video|note|slides)\/(\d{8,})/
 const IMAGE_POST = /\/(?:share\/)?(?:note|slides)\//
-
-export type Json = Record<string, unknown>
-export const obj = (value: unknown): Json => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : {})
-export const arr = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
-export const str = (value: unknown): string => (typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '')
 
 /** The post's id and whether its link says it is an image post; a short link is followed by hand. */
 export async function locate(ctx: Pick<SiteContext, 'url' | 'fetch'>): Promise<{ id: string; images: boolean } | null> {

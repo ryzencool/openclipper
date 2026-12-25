@@ -45,21 +45,21 @@ export default {
     const found = (urls: string[]): Media => ({ title: titleOf(view, page.part, pages.indexOf(page) + 1), urls, headers: HEADERS })
     if (kind === 'speech') {
       const subtitles = await subtitlesOf(fetch, view.bvid, page.cid)
-      if (subtitles.length) return { ...found([]), subtitles }
+      if (subtitles.length) return [{ ...found([]), subtitles }]
     }
     if (kind !== 'video') {
       const sound = await play('fnval=16')
       const tracks = typeof sound === 'string' ? [] : (sound.dash?.audio ?? []).filter(({ codecs }) => codecs.startsWith('mp4a'))
       tracks.sort((a, b) => b.bandwidth - a.bandwidth)
       const track = kind === 'speech' ? tracks.at(-1) : tracks[0]
-      if (track) return found([track.baseUrl, ...(track.backupUrl ?? [])])
+      if (track) return [found([track.baseUrl, ...(track.backupUrl ?? [])])]
     }
     const whole = await play('platform=html5&high_quality=1&qn=80')
     if (typeof whole === 'string') return { reason: whole }
     // More than one piece: an old upload cut into parts. None seen so far.
     if (whole.durl?.length !== 1) return { reason: 'unreadable' }
     const [file] = whole.durl
-    return { ...found([file.url, ...(file.backup_url ?? [])]), cover: coverOf(view) }
+    return [{ ...found([file.url, ...(file.backup_url ?? [])]), cover: coverOf(view) }]
   },
 } satisfies MediaSite
 

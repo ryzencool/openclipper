@@ -1,5 +1,6 @@
 {
   "name": { "en": "Xiaohongshu", "zh-CN": "小红书", "zh-TW": "小紅書" },
-  "hosts": ["xiaohongshu.com", "xhslink.com"],
+  "hosts": ["xiaohongshu.com", "xhslink.com", "xhslink.cn"],
+  "media": ["xiaohongshu.com/explore/*", "xiaohongshu.com/discovery/item/*", "xhslink.com/*", "xhslink.cn/*"],
   "links": []
 }

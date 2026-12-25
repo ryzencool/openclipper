@@ -4,34 +4,8 @@
 // picture of a carousel at full size with its alt text, a reel's video and
 // cover. The post's time comes from its id.
 import { image, settle, shortTitle, summary } from '../../lib/body.ts'
-import type { Site, SiteContext, SiteNote } from '../../lib/site.ts'
-
-const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
-
-type Node = {
-  id?: string
-  __typename?: string
-  is_video?: boolean
-  display_url?: string
-  video_url?: string
-  accessibility_caption?: string | null
-}
-type Media = Node & {
-  shortcode?: string
-  owner?: { username?: string; full_name?: string }
-  edge_media_to_caption?: { edges?: { node?: { text?: string } }[] }
-  edge_sidecar_to_children?: { edges?: { node: Node }[] }
-}
-
-function code(url: string): string | null {
-  try {
-    const u = new URL(url)
-    if (!/(^|\.)instagram\.com$/i.test(u.hostname)) return null
-    return /^\/(?:[A-Za-z0-9._]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/.exec(u.pathname)?.[1] ?? null
-  } catch {
-    return null
-  }
-}
+import type { Site, SiteNote } from '../../lib/site.ts'
+import { code, contextOf, embed, nodesOf, type Node } from './post.ts'
 
 /** When the post was made: Instagram ids start with milliseconds since 2011-08-24. */
 function takenAt(id: string | undefined): string {
@@ -42,17 +16,6 @@ function takenAt(id: string | undefined): string {
     return date.getFullYear() >= 2011 && ms < Date.now() + 86_400_000 ? date.toISOString() : ''
   } catch {
     return ''
-  }
-}
-
-function contextOf(html: string): Media | null {
-  const m = /"contextJSON":("(?:[^"\\]|\\.)*")/.exec(html)
-  if (!m) return null
-  try {
-    const context = JSON.parse(JSON.parse(m[1])) as { gql_data?: { shortcode_media?: Media } }
-    return context.gql_data?.shortcode_media ?? null
-  } catch {
-    return null
   }
 }
 
@@ -83,13 +46,6 @@ function linkMentions(text: string): string {
   return text.replace(/(^|[^\w.@/])@([A-Za-z0-9._]{1,30}[A-Za-z0-9_])/g, (_, before: string, user: string) => `${before}[@${user}](https://www.instagram.com/${user}/)`)
 }
 
-async function embed(ctx: SiteContext, shortcode: string): Promise<string> {
-  const response = await ctx.fetch(`https://www.instagram.com/p/${shortcode}/embed/captioned/`, {
-    headers: { 'User-Agent': UA, Accept: 'text/html' },
-  })
-  return response.ok ? await response.text() : ''
-}
-
 export default {
   matches: (url) => code(url) !== null,
   async read(ctx): Promise<SiteNote | null> {
@@ -102,8 +58,7 @@ export default {
     let caption = media?.edge_media_to_caption?.edges?.[0]?.node?.text ?? ''
     const pictures: string[] = []
     if (media) {
-      const children = media.edge_sidecar_to_children?.edges?.map((e) => e.node) ?? []
-      for (const node of children.length ? children : [media]) pictures.push(nodeMarkdown(node))
+      for (const node of nodesOf(media)) pictures.push(nodeMarkdown(node))
     } else {
       const markup = fromMarkup(html)
       if (!markup) return null
