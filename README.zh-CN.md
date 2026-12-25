@@ -63,7 +63,7 @@ npm test
 
 ## 视频
 
-笔记里或刚复制的哔哩哔哩视频链接，atomd 会给出**保存视频**和**只存声音**：下载文件，放进笔记，视频用网站的封面。**转成文字**把里面说的话放进笔记：网站不登录就给字幕的，直接用字幕；否则把声音发给你在 atomd 设置 → 语音 里添加的语音转文字服务。需要登录或付费的视频不处理。给网站加一个 `media.ts` 就有这个功能，见 [AGENTS.md](AGENTS.md#mediats)。
+笔记里或刚复制的 YouTube、哔哩哔哩、抖音、快手、微博、小红书、X、TikTok、Instagram、Threads、Bluesky、Facebook、Reddit、Tumblr、Pinterest、Imgur、TED、Loom、Streamable、Rumble、Odysee、PeerTube、互联网档案馆的视频链接，以及 Twitch、Kick 的片段，atomd 会给出**保存视频**和**只存声音**：下载文件，放进笔记，视频用网站的封面；一条内容里有几个视频就都存下来。**转成文字**把里面说的话放进笔记：网站不登录就给字幕的，直接用字幕；否则把声音发给你在 atomd 设置 → 语音 里添加的语音转文字服务。需要登录或付费的视频不处理。给网站加一个 `media.ts` 就有这个功能，见 [AGENTS.md](AGENTS.md#mediats)。
 
 ## 命令
 
