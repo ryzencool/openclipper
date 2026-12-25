@@ -797,6 +797,83 @@ describe('sites with only their videos', () => {
   const LOGIN = 'This video can only be watched signed in'
   const CLOSED = 'Its author turned off downloads'
 
+  describe('YouTube', () => {
+    const LINK = 'https://www.youtube.com/watch?v=ExAmPlE_123&t=5'
+    const API = 'https://www.youtube.com/youtubei/v1/player'
+    const CODE = 'https://www.youtube.com/s/player/0a1b2c3d/'
+    const captionTracks = [{ languageCode: 'de', baseUrl: 'https://www.youtube.com/api/timedtext?lang=de' }, { languageCode: 'en', kind: 'asr', baseUrl: 'https://www.youtube.com/api/timedtext?lang=heard' }, { languageCode: 'en-GB', baseUrl: 'https://www.youtube.com/api/timedtext?lang=en' }]
+    const video = (more) => ({
+      playabilityStatus: { status: 'OK' },
+      videoDetails: { title: 'A', thumbnail: { thumbnails: [{ url: 'https://i.example/small.jpg' }, { url: 'https://i.example/big.jpg' }, { url: 'https://i.example/big.webp' }] } },
+      streamingData: { hlsManifestUrl: 'https://hls.example/n/old1/a.m3u8', formats: [{ url: 'https://cdn.example/whole?n=old2&b=1' }] },
+      ...more,
+    })
+    const refused = (status, reason) => ({ playabilityStatus: { status, reason } })
+    const tags = (text) => `YT-EXT-XTAGS="${btoa(text).replaceAll('=', '')}"`
+    const offered = (name, more) => `#EXT-X-STREAM-INF:BANDWIDTH=900,RESOLUTION=1920x1080,CODECS="avc1.640028,mp4a.40.2",${more}\nhttps://hls.example/${name}.m3u8`
+    /** What it is asked, and answers: `other` when it is asked as the app. */
+    const site = (answer = video(), other = refused('LOGIN_REQUIRED', 'Sign in to confirm you’re not a bot'), more = {}) => {
+      const rest = web({
+        'https://www.youtube.com/embed/ExAmPlE_123': `<script>ytcfg.set({"PLAYER_JS_URL":"/s/player/0a1b2c3d/player_embed.vflset/en_US/base.js","INNERTUBE_CONTEXT":{"client":{"clientName":"WEB_EMBEDDED_PLAYER","visitorData":"v"}}});ytcfg.set({"WEB_PLAYER_CONTEXT_CONFIGS":{"A":{"encryptedHostFlags":"f"}}});</script>`,
+        [CODE]: 'x={signatureTimestamp:20000};y=function(a){try{let b=(new g.aB(a,!0)).get("n");if(b)return b}catch(b){}}',
+        'https://hls.example/n/new1/a.m3u8': ['#EXTM3U', offered('dubbed', tags('\n\x05acont\x12\x06dubbed')), offered('own', tags('\n\x05acont\x12\x08original')), offered('robot', tags('\n\x05acont\x12\x0bdubbed-auto'))].join('\n'),
+        'https://hls.example/own.m3u8': PLAYLIST,
+        ...more,
+      })
+      return (url, init) => (url.startsWith(API) ? Response.json(JSON.parse(init.body).context.client.clientName === 'VISIONOS' ? other : answer) : rest(url))
+    }
+    /** The page that turns the numbers. */
+    const drawn = (numbers = ['new1', 'new2']) => ({ handlers: { 'atomd.web.render': ({ url }) => ({ url, ready: true, html: `<html><body>${JSON.stringify({ answer: numbers })}</body></html>` }) } })
+    const save = async (site, wanted, command = 'save-video', page = drawn(), link = LINK) => assert.deepEqual(files(await press(command, link, site, page)), wanted)
+    const refuses = async (site, wanted, page = drawn(), link = LINK) => assert.equal((await press('save-video', link, site, page)).toasts[0], wanted)
+
+    it('takes the stream with the video’s own sound', async () => {
+      for (const link of [LINK, 'https://m.youtube.com/watch?list=a&v=ExAmPlE_123', 'https://youtu.be/ExAmPlE_123?si=a', 'https://www.youtube.com/shorts/ExAmPlE_123', 'https://www.youtube.com/live/ExAmPlE_123']) await save(site(), ['https://hls.example/0.ts', 'https://i.example/big.jpg'], 'save-video', drawn(), link)
+      await save(site(), ['https://hls.example/0.ts'], 'save-audio')
+      await save(site(video(), undefined, { 'https://hls.example/own.m3u8': status(403) }), ['https://cdn.example/whole?n=new2&b=1', 'https://i.example/big.jpg'])
+      // Its player changed.
+      await refuses(site(), 'The site gave no address for this video', drawn([]))
+    })
+
+    it('takes the subtitles in the language spoken', async () => {
+      const spoken = video({ captions: { playerCaptionsTracklistRenderer: { captionTracks } } })
+      const line = (tStartMs, ...segs) => ({ tStartMs, dDurationMs: 900, segs: segs.map((utf8) => ({ utf8 })) })
+      const events = [{ tStartMs: 0 }, line(1000, 'Good', '\n\u200bmorning.'), line(1000, 'Good morning.'), line(1900, '\n')]
+      const app = await press('save-text', LINK, site(spoken, undefined, { 'https://www.youtube.com/api/timedtext?lang=en&fmt=json3': { events } }), drawn())
+      assert.equal(app.notes['Notes/A.md'], `[this](${LINK})\n\nGood morning.\n`)
+      // It gives none after all: the sound is written down.
+      await save(site(spoken, undefined, { 'https://www.youtube.com/api/': '' }), ['https://hls.example/0.ts'], 'save-text')
+    })
+
+    it('asks as the app for what other sites may not show', async () => {
+      const file = (name, mimeType, contentLength, more) => ({ url: `https://cdn.example/${name}`, mimeType, contentLength: String(contentLength), bitrate: contentLength, ...more })
+      const adaptiveFormats = [
+        file('2160', 'video/mp4; codecs="av01.0.12M.08"', 90_000_000, { width: 3840, height: 2160 }),
+        file('1080', 'video/mp4; codecs="avc1.640028"', 25_000_000, { width: 1920, height: 1080 }),
+        file('protected', 'video/mp4; codecs="avc1.640028"', 26_000_000, { width: 1920, height: 1080, drmFamilies: ['WIDEVINE'] }),
+        file('opus', 'audio/webm; codecs="opus"', 4_000_000),
+        file('dubbed', 'audio/mp4; codecs="mp4a.40.2"', 3_500_000, { audioTrack: { audioIsDefault: false } }),
+        file('sound', 'audio/mp4; codecs="mp4a.40.2"', 3_000_000),
+        file('small', 'audio/mp4; codecs="mp4a.40.5"', 1_000_000, { audioTrack: { audioIsDefault: true } }),
+      ]
+      const app = site(refused('UNPLAYABLE', 'Video unavailable'), video({ streamingData: { adaptiveFormats } }))
+      const taken = await press('save-video', LINK, app, drawn())
+      assert.deepEqual(files(taken), [Array(3).fill('https://cdn.example/1080').join(' '), 'https://cdn.example/sound', 'https://i.example/big.jpg'])
+      assert.deepEqual(taken.of('atomd.data.download')[0].parts.map(({ range }) => range), [[0, 10_000_000], [10_000_000, 20_000_000], [20_000_000, 25_000_000]])
+      await save(app, ['https://cdn.example/sound'], 'save-audio')
+      await save(app, ['https://cdn.example/small'], 'save-text')
+    })
+
+    it('says why there is none', async () => {
+      await refuses(site(refused('UNPLAYABLE', 'Video unavailable')), 'The site refused; try again later')
+      await refuses(site(refused('UNPLAYABLE', 'Sorry, this content is age-restricted')), LOGIN)
+      await refuses(site(refused('LOGIN_REQUIRED', 'This is a private video')), LOGIN)
+      await refuses(site(refused('UNPLAYABLE', 'Join this channel to get access to members-only content')), 'A paid video or an episode can’t be saved')
+      await refuses(site(refused('ERROR', 'Video unavailable')), GONE)
+      await refuses(site(), NONE, drawn(), 'https://www.youtube.com/watch?list=ExAmPlE_123')
+    })
+  })
+
   it('Facebook', async () => {
     const link = 'https://www.facebook.com/example/videos/123/'
     const video = (id, files) => JSON.stringify({ videoDeliveryLegacyFields: { ...files, id } })

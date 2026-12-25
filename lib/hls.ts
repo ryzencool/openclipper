@@ -4,13 +4,15 @@ type Options = {
   headers?: Record<string, string>
   /** What every address of the stream is asked with, when it is signed: `Policy=…&Signature=…`. */
   query?: string
+  /** Whether to take one of what is offered, by its line (`#EXT-X-STREAM-INF:…`). */
+  only?: (line: string) => boolean
 }
 
 /**
  * The pieces of a stream (HLS) for `kind`, from its playlist `url`. Null when it
  * can't be read: protected against copying, or still on air.
  */
-export async function stream(fetch: MediaContext['fetch'], url: string, kind: MediaKind, { headers = {}, query = '' }: Options = {}): Promise<Pieces | null> {
+export async function stream(fetch: MediaContext['fetch'], url: string, kind: MediaKind, { headers = {}, query = '', only = () => true }: Options = {}): Promise<Pieces | null> {
   /** `link` of the playlist `from`. */
   const full = (link: string, from: string): string => {
     const { href } = new URL(link, from)
@@ -23,7 +25,7 @@ export async function stream(fetch: MediaContext['fetch'], url: string, kind: Me
   const parts = async (from: string): Promise<Part[] | null> => partsOf(await lines(from), (link) => full(link, from))
 
   const first = await lines(url)
-  const offered = first.flatMap((line, i) => (line.startsWith('#EXT-X-STREAM-INF:') && first[i + 1] ? [{ line, link: first[i + 1] }] : []))
+  const offered = first.flatMap((line, i) => (line.startsWith('#EXT-X-STREAM-INF:') && first[i + 1] && only(line) ? [{ line, link: first[i + 1] }] : []))
   if (!offered.length) {
     const whole = partsOf(first, (link) => full(link, url))
     return whole && { video: whole, audio: whole }
@@ -35,6 +37,8 @@ export async function stream(fetch: MediaContext['fetch'], url: string, kind: Me
         urls: [link],
         height: Math.min(...(value(line, 'RESOLUTION') ?? '0x0').split('x').map(Number)),
         size: Number(value(line, 'BANDWIDTH')),
+        // Small ones come with the kind of AAC made for little room.
+        sound: /mp4a\.40\.(?:5|29)\b/.test(codecs ?? '') ? 0 : 1,
         other: Boolean(codecs) && !/avc[13]/.test(codecs!),
         line,
       }

@@ -1,0 +1,6 @@
+{
+  "name": { "en": "YouTube", "zh-CN": "YouTube", "zh-TW": "YouTube" },
+  "hosts": ["youtube.com", "youtu.be"],
+  "media": ["youtube.com/watch", "youtube.com/shorts/*", "youtube.com/live/*", "youtube.com/embed/*", "youtu.be/*"],
+  "links": ["https://www.youtube.com/watch?v=aqz-KE-bpKQ"]
+}
