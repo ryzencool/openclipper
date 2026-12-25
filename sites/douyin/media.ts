@@ -2,7 +2,7 @@
 // who isn't signed in: whole MP4s in many sizes, all with the same sound.
 import type { MediaSite } from '../../lib/media.ts'
 import { shortTitle } from '../../lib/body.ts'
-import { answered, arr, draw, locate, obj, str, UA } from './post.ts'
+import { answered, arr, checking, draw, locate, obj, str, UA } from './post.ts'
 
 type File = { urls: string[]; size: number; height: number; h265: boolean }
 
@@ -12,7 +12,7 @@ export default {
     if (!post || post.images) return { reason: 'none' }
     const page = await draw(render, post)
     const aweme = page && answered(page.html)
-    if (!aweme) return { reason: page ? 'unreadable' : 'blocked' }
+    if (!aweme) return { reason: !page ? 'blocked' : checking(page.html) ? 'human' : 'unreadable' }
     // Pictures with music are a post of their own kind.
     if (arr(aweme.images).length > 0) return { reason: 'none' }
     // An episode of a paid series: a visitor's file is only its beginning.

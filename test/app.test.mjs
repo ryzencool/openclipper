@@ -156,9 +156,11 @@ describe('saving from a link', () => {
       said({ post: { ...POST, video_control: { allow_download: false, download_info: { fail_info: { reason: 'only_self' } } } } }),
       said({ handlers: { 'atomd.web.render': () => { throw new Error('did not load') } } }),
       said({ handlers: { 'atomd.web.render': () => ({ html: '<html></html>', url: DOUYIN, ready: false }) } }),
+      said({ handlers: { 'atomd.web.render': () => ({ html: '<html><iframe id="" src="https://rmc.bytedance.com/verifycenter/captcha/v2?from=iframe"></iframe></html>', url: DOUYIN, ready: true }) } }),
     ])
     assert.match(words[2], /author turned off downloads/)
-    assert.equal(new Set(words).size, 5, words.join('\n'))
+    assert.match(words[5], /a person/)
+    assert.equal(new Set(words).size, 6, words.join('\n'))
   })
 
   it('takes the best sound alone, from a spare server when the first fails', async () => {

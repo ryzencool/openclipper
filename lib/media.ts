@@ -53,6 +53,6 @@ export type Line = { from: number; to: number; text: string }
  * `none`: the link leads to no video. `paid`: only who paid may watch it.
  * `closed`: its author turned off downloads.
  * `login`: only who signed in may. `gone`: taken down. `blocked`: the site
- * refused.
+ * refused. `human`: it wants a person to pass a check first.
  */
-export type NoMedia = 'none' | 'paid' | 'closed' | 'login' | 'gone' | 'blocked' | 'unreadable'
+export type NoMedia = 'none' | 'paid' | 'closed' | 'login' | 'gone' | 'blocked' | 'human' | 'unreadable'

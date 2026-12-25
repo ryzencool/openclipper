@@ -40,10 +40,13 @@ export async function locate(ctx: Pick<SiteContext, 'url' | 'fetch'>): Promise<{
 
 // Run in the drawn page until it is true: ask for the post with the page's own
 // (signed) fetch, a few times while its security script starts, and leave the
-// answer in the page. A post that is gone (`filter_detail`) ends it at once.
+// answer in the page. A post that is gone (`filter_detail`) ends it at once, and
+// so does a check that a person is there: the page holds the answer back until
+// someone passes it, and no one sees this page.
 function asker(id: string): string {
   return `(function(){
 var done=document.getElementById('atomd-douyin');if(done)return true;
+var check=document.querySelector('iframe[src*="verifycenter/captcha"]');if(check&&check.getBoundingClientRect().height>0)return true;
 var s=window.__atomdDouyin||(window.__atomdDouyin={tries:0,busy:false});
 if(s.busy||s.tries>=6)return !s.busy&&s.tries>=6;
 s.busy=true;s.tries++;
@@ -60,6 +63,9 @@ return false})()`
 export function draw(render: SiteContext['render'], { id, images }: { id: string; images: boolean }) {
   return render(`https://www.douyin.com/${images ? 'note' : 'video'}/${id}`, { userAgent: 'desktop', waitFor: asker(id), timeout: 15_000 })
 }
+
+/** Whether the page wants a person to pass a check first. */
+export const checking = (html: string): boolean => /<iframe[^>]*\ssrc="[^"]*verifycenter\/captcha/.test(html)
 
 /** The answer the page's own request left in it. */
 export function answered(html: string): Json | null {

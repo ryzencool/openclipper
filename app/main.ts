@@ -64,7 +64,7 @@ export function start(sources: Source[]) {
   /** Says why, with what can be done about it. */
   async function failed(job: Job, error: unknown) {
     const { path } = job
-    if (error instanceof Refused && error.reason !== 'noModel' && error.reason !== 'blocked') {
+    if (error instanceof Refused && !['noModel', 'blocked', 'human'].includes(error.reason)) {
       host.post('atomd.toast.show', { message: error.message, path })
       return
     }

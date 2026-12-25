@@ -19,6 +19,7 @@ const en = {
   login: 'This video can only be watched signed in',
   gone: 'The video was taken down',
   blocked: 'The site refused; try again later',
+  human: 'The site wants to check that you’re a person; try again later',
   unreadable: 'The site gave no address for this video',
 } satisfies Record<string, string> & Record<NoMedia, string>
 
@@ -44,6 +45,7 @@ const WORDS: Record<string, Record<Word, string>> = {
     login: '这个视频登录后才能看',
     gone: '视频已经不在了',
     blocked: '网站拒绝了，过一会儿再试',
+    human: '网站要求人工验证，过一会儿再试',
     unreadable: '网站没有给出视频地址',
   },
   'zh-TW': {
@@ -64,6 +66,7 @@ const WORDS: Record<string, Record<Word, string>> = {
     login: '這個影片登入後才能看',
     gone: '影片已經不在了',
     blocked: '網站拒絕了，過一會兒再試',
+    human: '網站要求人工驗證，過一會兒再試',
     unreadable: '網站沒有給出影片位址',
   },
 }
