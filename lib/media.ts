@@ -41,6 +41,8 @@ export type Media = {
    * used.
    */
   urls: string[]
+  /** Instead of `urls`, when it is sent in many pieces: what `stream` of lib/hls.ts gives. */
+  pieces?: Pieces
   /** What the server wants to be asked with (`Referer`, `User-Agent`). */
   headers?: Record<string, string>
   /** Its picture, a JPEG or a PNG: a video's file gets it as its cover. Asked for with `headers` too. */
@@ -50,6 +52,12 @@ export type Media = {
   /** For `speech`: the subtitles, when the site gives them to any visitor. Then nothing is downloaded. */
   subtitles?: Line[]
 }
+
+/** A piece of a file: some bytes of `url` (the end not included), or all; `key` when it is encrypted with AES-128. */
+export type Part = { url: string; range?: [number, number]; key?: { url: string; iv: string } }
+
+/** The pieces in order, MP4 or TS. The very same list twice when they hold both; no `video` when only the sound was asked for. */
+export type Pieces = { video?: Part[]; audio: Part[] }
 
 /** What is said from one second to another. */
 export type Line = { from: number; to: number; text: string }
@@ -78,7 +86,7 @@ export type File = {
 }
 
 /** Of the same video's files the one to download for `kind`. */
-export function pick(files: File[], kind: MediaKind): File | undefined {
+export function pick<F extends File>(files: F[], kind: MediaKind): F | undefined {
   const small = files.toSorted((a, b) => a.size - b.size)
   if (kind === 'speech') return small[0]
   if (kind === 'audio') return small.toSorted((a, b) => (b.sound ?? 0) - (a.sound ?? 0))[0]

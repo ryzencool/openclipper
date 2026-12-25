@@ -3,6 +3,7 @@
 import { shortTitle } from '../../lib/body.ts'
 import { arr, obj, str } from '../../lib/json.ts'
 import { pick, type File, type Line, type MediaSite } from '../../lib/media.ts'
+import { linesOf } from '../../lib/vtt.ts'
 import { load, UA } from './post.ts'
 
 export default {
@@ -38,16 +39,4 @@ async function subtitlesOf(video: Record<string, unknown>, fetch: (input: string
   if (!own) return []
   const response = await fetch(str(own.url), { headers: { 'User-Agent': UA } })
   return response.ok ? linesOf(await response.text()) : []
-}
-
-/** The lines of a WebVTT file. */
-function linesOf(text: string): Line[] {
-  const seconds = (time: string) => time.split(':').reduce((sum, part) => sum * 60 + Number(part), 0)
-  return text.split(/\r?\n\r?\n/).flatMap((block): Line[] => {
-    const lines = block.trim().split(/\r?\n/)
-    const at = lines.findIndex((line) => line.includes(' --> '))
-    if (at < 0) return []
-    const [from, to] = lines[at].split(' --> ')
-    return [{ from: seconds(from), to: seconds(to.split(' ')[0]), text: lines.slice(at + 1).join(' ') }]
-  })
 }

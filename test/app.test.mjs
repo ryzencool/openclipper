@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { fileName, place, placeOver, placeWords } from '../app/note.ts'
 import { paragraphs } from '../app/text.ts'
+import { stream } from '../lib/hls.ts'
 import { plugin } from '../tools/lib/plugin.mjs'
 import { loadSites } from '../tools/lib/sites.mjs'
 
@@ -606,6 +607,177 @@ describe('TikTok', () => {
     const drawn = (detail) => ({ 'atomd.web.render': ({ url }) => ({ html: html(detail), url }) })
     assert.equal(await said(wait, drawn({ statusCode: 10216 })), 'This video can only be watched signed in')
     assert.equal(await said(wait, drawn({ statusCode: 0, itemInfo: { itemStruct: post() } })), 'The site refused; try again later')
+  })
+})
+
+describe('a stream of pieces', () => {
+  const at = 'https://cdn.example/v/'
+  const list = (...lines) => ['#EXTM3U', ...lines].join('\n')
+  const whole = (...lines) => list(...lines, '#EXT-X-ENDLIST')
+  const read = (files, kind = 'video', options) => stream(async (url) => (url in files ? new Response(files[url]) : new Response('', { status: 404 })), `${at}all.m3u8`, kind, options)
+  const urls = (parts) => parts?.map(({ url }) => url)
+
+  it('takes the size every player plays, and the smallest for its sound', async () => {
+    const files = {
+      [`${at}all.m3u8`]: list(
+        '#EXT-X-STREAM-INF:BANDWIDTH=900,CODECS="hvc1.1,mp4a.40.2",RESOLUTION=1920x1080', 'hevc.m3u8',
+        '#EXT-X-STREAM-INF:AVERAGE-BANDWIDTH=1,BANDWIDTH=800,CODECS="avc1.64,mp4a.40.2",RESOLUTION=720x1280', 'high/a.m3u8?s=1',
+        '#EXT-X-STREAM-INF:BANDWIDTH=300,CODECS="avc1.64,mp4a.40.2",RESOLUTION=360x640', 'low.m3u8',
+      ),
+      [`${at}high/a.m3u8?s=1`]: whole('#EXTINF:4,', '0.ts', '#EXTINF:4,', '/1.ts'),
+      [`${at}low.m3u8`]: whole('#EXTINF:4,', 'low.ts'),
+    }
+    const video = await read(files)
+    assert.deepEqual(urls(video.video), [`${at}high/0.ts`, 'https://cdn.example/1.ts'])
+    assert.equal(video.audio, video.video)
+    assert.deepEqual(urls((await read(files, 'audio')).audio), [`${at}low.ts`])
+  })
+
+  it('takes the sound of its own, and asks for everything with what it is signed with', async () => {
+    const files = {
+      [`${at}all.m3u8`]: list(
+        '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="Other",URI="other.m3u8"',
+        '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="Main, first",DEFAULT=YES,URI="sound.m3u8"',
+        '#EXT-X-STREAM-INF:BANDWIDTH=800,RESOLUTION=1280x720,AUDIO="a"', 'picture.m3u8',
+      ),
+      [`${at}sound.m3u8?k=1`]: whole('#EXTINF:4,', 's.ts'),
+      [`${at}picture.m3u8?k=1`]: whole('#EXTINF:4,', 'p.ts'),
+    }
+    const { video, audio } = await read(files, 'video', { query: 'k=1' })
+    assert.deepEqual([urls(video), urls(audio)], [[`${at}p.ts?k=1`], [`${at}s.ts?k=1`]])
+    assert.deepEqual(await read(files, 'speech', { query: 'k=1' }), { audio })
+  })
+
+  it('reads pieces of one file, a beginning and keys', async () => {
+    const { video } = await read({
+      [`${at}all.m3u8`]: whole(
+        '#EXT-X-MEDIA-SEQUENCE:9', '#EXT-X-MAP:URI="v.mp4",BYTERANGE="100@0"', '#EXT-X-BYTERANGE:50@100', 'v.mp4', '#EXT-X-BYTERANGE:25', 'v.mp4',
+        '#EXT-X-KEY:METHOD=AES-128,URI="k"', 'a.ts', '#EXT-X-KEY:METHOD=AES-128,URI="k",IV=0x000102030405060708090a0b0c0d0e0f', 'b.ts', '#EXT-X-KEY:METHOD=NONE', 'c.ts',
+      ),
+    })
+    const key = (iv) => ({ url: `${at}k`, iv })
+    assert.deepEqual(video, [
+      { url: `${at}v.mp4`, range: [0, 100] },
+      { url: `${at}v.mp4`, range: [100, 150] },
+      { url: `${at}v.mp4`, range: [150, 175] },
+      { url: `${at}a.ts`, key: key(`${'0'.repeat(31)}b`) },
+      { url: `${at}b.ts`, key: key('000102030405060708090a0b0c0d0e0f') },
+      { url: `${at}c.ts` },
+    ])
+  })
+
+  it('gives nothing for one on air, protected, or that isn’t there', async () => {
+    assert.equal(await read({ [`${at}all.m3u8`]: list('#EXTINF:4,', 'a.ts') }), null)
+    assert.equal(await read({ [`${at}all.m3u8`]: whole('#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://k"', 'a.ts') }), null)
+    assert.equal(await read({}), null)
+  })
+})
+
+describe('sites that send their videos in pieces', () => {
+  const PLAYLIST = '#EXTM3U\n#EXTINF:4,\n0.ts\n#EXTINF:4,\n1.ts\n#EXT-X-ENDLIST'
+  const parts = (app) => app.of('atomd.data.download').map(({ url, parts }) => url ?? parts.map(({ url }) => url))
+  const tracks = (app) => app.of('atomd.media.write').map(({ tracks, cover }) => [tracks.map(({ kind }) => kind).join(), Boolean(cover)])
+
+  describe('Bluesky', () => {
+    const LINK = 'https://bsky.app/profile/example.com/post/3kexample1'
+    const author = { did: 'did:1', handle: 'example.com' }
+    const video = (name) => ({ $type: 'app.bsky.embed.video#view', playlist: `https://cdn.example/${name}/playlist.m3u8`, thumbnail: `https://pic.example/${name}.jpg` })
+    const post = (embed, text = 'A talk https://example.com/x') => ({ thread: { $type: 'app.bsky.feed.defs#threadViewPost', post: { uri: 'at://did:1/app.bsky.feed.post/3kexample1', author, record: { text, createdAt: '2026-01-01T00:00:00Z' }, embed } } })
+    const web = (thread) => (url) => (url.endsWith('.m3u8') ? new Response(PLAYLIST) : Response.json(thread))
+
+    it('joins them into one file with the cover', async () => {
+      const app = await press('save-video', LINK, web(post(video('a'))))
+      assert.deepEqual(parts(app), [['https://cdn.example/a/0.ts', 'https://cdn.example/a/1.ts'], 'https://pic.example/a.jpg'])
+      assert.deepEqual([tracks(app), names(app)], [[['video,audio', true]], ['A talk.mp4']])
+    })
+
+    it('is a file every player opens without the cover too', async () => {
+      const download = ({ to, url }) => (url ? Promise.reject(new Error('ERR_NETWORK: no')) : { path: to, size: 1 })
+      const app = await press('save-video', LINK, web(post(video('a'))), { handlers: { 'atomd.data.download': download } })
+      assert.deepEqual(tracks(app), [['video,audio', false]])
+      assert.equal(app.toasts[0], 'Saved “A talk”')
+    })
+
+    it('takes the one beside a quoted post, and says why there is none', async () => {
+      const quote = { $type: 'app.bsky.embed.recordWithMedia#view', media: video('b'), record: { record: { embeds: [video('theirs')] } } }
+      assert.deepEqual(names(await press('save-audio', LINK, web(post(quote, '')))), ['Video by @example.com.m4a'])
+      const said = async (web) => (await press('save-video', LINK, web)).toasts[0]
+      assert.equal(await said(web(post())), 'There is no video behind this link')
+      assert.equal(await said(() => Response.json({ error: 'NotFound' }, { status: 400 })), 'The video was taken down')
+      const hidden = post(video('a'))
+      hidden.thread.post.author = { ...author, labels: [{ val: '!no-unauthenticated' }] }
+      assert.equal(await said(web(hidden)), 'This video can only be watched signed in')
+    })
+  })
+
+  describe('Loom', () => {
+    const ID = '0123456789abcdef0123456789abcdef'
+    const LINK = `https://www.loom.com/share/${ID}?sid=1`
+    const page = (video, more) => new Response(`<script>window.__APOLLO_STATE__ = ${JSON.stringify({ ROOT_QUERY: { 'getVideo({})': video && { __ref: 'x' } }, ...(video?.name && { [`RegularUserVideo:${ID}`]: video }), ...more })};</script>`)
+    const VIDEO = { name: 'A walk', defaultThumbnails: { static: 'https://pic.example/a.jpg' } }
+    const web = (video = VIDEO, file = { url: 'https://luna.example/all.m3u8?s=1', part_credentials: { Policy: 'p', Signature: 's' } }, more) => (url) => {
+      if (url.includes('/share/')) return page(video, more)
+      if (url.endsWith('/raw-url')) return Response.json(file)
+      if (url.endsWith('.vtt')) return new Response('WEBVTT\n\n1\n00:00:00.000 --> 00:00:01.000\n<v Example>Hello.\n')
+      if (url.startsWith('https://luna.example/all.m3u8')) return new Response('#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",URI="a.m3u8"\n#EXT-X-STREAM-INF:BANDWIDTH=1,AUDIO="a"\nv.m3u8')
+      if (url.endsWith('.m3u8?Policy=p&Signature=s')) return new Response(PLAYLIST.replaceAll('.ts', url.includes('/a.') ? '.a.ts' : '.v.ts'))
+    }
+
+    it('joins the picture and the sound', async () => {
+      const app = await press('save-video', LINK, web())
+      const signed = (kind) => [0, 1].map((i) => `https://luna.example/${i}.${kind}.ts?Policy=p&Signature=s`)
+      assert.deepEqual(parts(app), [signed('v'), signed('a'), 'https://pic.example/a.jpg'])
+      const [{ tracks: [picture, sound] }] = app.of('atomd.media.write')
+      assert.notEqual(picture.from, sound.from)
+      assert.deepEqual(parts(await press('save-audio', LINK, web())), [signed('a')])
+      assert.deepEqual(parts(await press('save-video', LINK, web(VIDEO, { url: 'https://luna.example/raw.mp4?s=1' }))), ['https://luna.example/raw.mp4?s=1', 'https://pic.example/a.jpg'])
+    })
+
+    it('writes down its own transcript', async () => {
+      const app = await press('save-text', LINK, web(VIDEO, undefined, { 'VideoTranscriptDetails:1': { captions_source_url: 'https://cdn.example/a.vtt' } }))
+      assert.deepEqual([parts(app), app.notes['Notes/A.md']], [[], `[this](${LINK})\n\nHello.\n`])
+    })
+
+    it('says why there is none', async () => {
+      const said = async (...given) => (await press('save-video', LINK, web(...given))).toasts[0]
+      assert.equal(await said({ ...VIDEO, download_enabled: false }), 'Its author turned off downloads')
+      assert.equal(await said({ ...VIDEO, needs_password: true }), 'This video can only be watched signed in')
+      assert.equal(await said({}), 'This video can only be watched signed in')
+      assert.equal(await said(null), 'The video was taken down')
+    })
+  })
+
+  describe('Kick', () => {
+    const LINK = 'https://kick.com/example/clips/clip_01EXAMPLE000000?sort=view'
+    const clip = { title: 'The last second', thumbnail_url: 'https://pic.example/a.png', video_url: 'https://cdn.example/playlist.m3u8', channel: { username: 'Example' } }
+    const web = (url) => (url.endsWith('.m3u8') ? new Response(PLAYLIST) : Response.json({ clip }))
+
+    it('joins them, and says why there is none', async () => {
+      const app = await press('save-video', LINK, web)
+      assert.deepEqual([parts(app)[0], names(app)], [['https://cdn.example/0.ts', 'https://cdn.example/1.ts'], ['The last second.mp4']])
+      const said = async (status) => (await press('save-video', LINK, () => Response.json({}, { status }))).toasts[0]
+      assert.equal(await said(404), 'The video was taken down')
+      assert.equal(await said(403), 'The site refused; try again later')
+    })
+  })
+})
+
+describe('Twitch', () => {
+  const LINK = 'https://www.twitch.tv/example/clip/ExampleClipSlug-1?filter=clips'
+  const quality = (height) => ({ quality: String(height), sourceURL: `https://cdn.example/${height}.mp4` })
+  const web = (clip) => () => Response.json({ data: { clip } })
+  const CLIP = { title: 'The last second', thumbnailURL: 'https://pic.example/a.jpg', broadcaster: { displayName: 'Example' }, videoQualities: [360, 1080, 720].map(quality), playbackAccessToken: { signature: 'abc', value: '{"a":1}' } }
+
+  it('takes a clip’s file with the token it is given for', async () => {
+    const token = '?sig=abc&token=%7B%22a%22%3A1%7D'
+    assert.deepEqual(downloads(await press('save-video', LINK, web(CLIP))), [`https://cdn.example/1080.mp4${token}`, 'https://pic.example/a.jpg'])
+    assert.deepEqual(downloads(await press('save-audio', LINK, web(CLIP))), [`https://cdn.example/360.mp4${token}`])
+  })
+
+  it('says why there is none', async () => {
+    const said = async (web) => (await press('save-video', LINK, web)).toasts[0]
+    assert.equal(await said(web(null)), 'The video was taken down')
+    assert.equal(await said(() => Response.json({ errors: [] })), 'The site refused; try again later')
   })
 })
 

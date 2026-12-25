@@ -2,7 +2,9 @@
   "name": { "en": "Bluesky", "zh-CN": "Bluesky", "zh-TW": "Bluesky" },
   "hosts": ["bsky.app"],
   "patterns": ["/profile/*/post/*"],
+  "media": ["bsky.app/profile/*/post/*"],
   "links": [
-    "https://bsky.app/profile/pfrazee.com/post/3n44oxbii6s2s"
+    "https://bsky.app/profile/pfrazee.com/post/3n44oxbii6s2s",
+    "https://bsky.app/profile/bsky.app/post/3n4pwhcnzok2b"
   ]
 }

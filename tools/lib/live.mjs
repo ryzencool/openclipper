@@ -37,10 +37,15 @@ export async function mediaFailure(site, link, network) {
   for (const kind of ['video', 'audio']) {
     const found = await source.find({ url: link, kind, fetch: ask, render: rendererOf(network) })
     if (found.reason) return `${kind}: ${found.reason}`
-    for (const { urls, headers } of found) {
-      const response = await ask(urls[0], { headers: { ...headers, Range: 'bytes=0-15' } })
-      const start = Buffer.from(await response.arrayBuffer()).toString('latin1')
-      if (response.status !== 206 || !start.includes('ftyp')) return `${kind}: ${response.status}, not an MP4`
+    for (const { urls, pieces, headers } of found) {
+      const parts = pieces ? [pieces.video, pieces.audio].flatMap((list) => list?.[0] ?? []) : [{ url: urls[0] }]
+      for (const { url, range: [from] = [0], key } of parts) {
+        const response = await ask(url, { headers: { ...headers, Range: `bytes=${from}-${from + 15}` } })
+        const start = Buffer.from(await response.arrayBuffer()).toString('latin1', 0, 16)
+        // A piece of TS begins with a G; an encrypted one can't be told.
+        const known = key || start.includes('ftyp') || (pieces && start.startsWith('G'))
+        if (!(response.status === 206 || (pieces && response.ok)) || !known) return `${kind}: ${response.status}, not a video`
+      }
     }
   }
   return ''

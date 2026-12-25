@@ -1,0 +1,21 @@
+{
+  "data": {
+    "clip": {
+      "title": "The last second",
+      "createdAt": "2026-03-04T05:06:07Z",
+      "thumbnailURL": "https://cdn.example.com/still.jpg",
+      "broadcaster": {
+        "login": "example",
+        "displayName": "Example"
+      },
+      "game": {
+        "displayName": "Board Games"
+      },
+      "videoQualities": [],
+      "playbackAccessToken": {
+        "signature": "s",
+        "value": "{}"
+      }
+    }
+  }
+}

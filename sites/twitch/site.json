@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Twitch", "zh-CN": "Twitch", "zh-TW": "Twitch" },
+  "hosts": ["twitch.tv"],
+  "media": ["clips.twitch.tv/*", "twitch.tv/*/clip/*", "m.twitch.tv/clip/*"],
+  "links": [
+    "https://clips.twitch.tv/FaintLightGullWholeWheat"
+  ]
+}

@@ -4,7 +4,7 @@
 import { readdir, unlink } from 'fs/promises'
 import { host } from 'nsh'
 import { onMedia } from '../lib/links.ts'
-import type { Line, Media, MediaContext, MediaKind, MediaSite } from '../lib/media.ts'
+import type { Line, Media, MediaContext, MediaKind, MediaSite, Part } from '../lib/media.ts'
 import { fileName, place, placeOver, placeWords } from './note.ts'
 import { paragraphs } from './text.ts'
 import { say, type Word } from './words.ts'
@@ -162,7 +162,7 @@ export function start(sources: Source[]) {
   /** The sound alone, null when there is none. `file` gives a name to work with, `part` says which of several it is. */
   async function soundOf(media: Media, file: (end: string) => string, part: string, signal: AbortSignal): Promise<string | null> {
     const whole = file('.mp4')
-    await download(media, whole, part, signal)
+    await download(media, media.pieces?.audio, whole, part, signal)
     signal.throwIfAborted()
     const to = file('.m4a')
     try {
@@ -178,24 +178,36 @@ export function start(sources: Source[]) {
   /** The video, with the site's picture as its cover when it could be. */
   async function videoOf(media: Media, file: (end: string) => string, part: string, signal: AbortSignal): Promise<{ from: string; covered: boolean }> {
     const from = file('.mp4')
-    await download(media, from, part, signal)
+    const { cover, headers, mute, pieces } = media
+    await download(media, pieces?.video, from, part, signal)
     signal.throwIfAborted()
-    const { cover, headers, mute } = media
-    if (!cover) return { from, covered: false }
-    const picture = file('.jpg')
+    let heard = from
+    if (pieces && pieces.audio !== pieces.video) await download(media, pieces.audio, (heard = file('.mp4')), part, signal)
+    signal.throwIfAborted()
     const to = file('.mp4')
-    const wrap = (...kinds: string[]) => host.call('atomd.media.write', { to, tracks: kinds.map((kind) => ({ from, kind })), cover: picture }, { timeout: 0 })
-    try {
-      await host.call('atomd.data.download', { url: cover, to: picture, headers }, { timeout: 30_000 })
-      await (mute ? wrap('video') : wrap('video', 'audio').catch((error) => (/has no audio track/.test(messageOf(error)) ? wrap('video') : Promise.reject(error))))
+    /** The picture and the sound, when it has any, as one file. */
+    const wrap = async (cover?: string) => {
+      const write = (...tracks: { from: string; kind: string }[]) => host.call('atomd.media.write', { to, tracks, cover }, { timeout: 0 })
+      const picture = { from, kind: 'video' }
+      await (mute ? write(picture) : write(picture, { from: heard, kind: 'audio' }).catch((error) => (/has no audio track/.test(messageOf(error)) ? write(picture) : Promise.reject(error))))
       // Several of them would fill a phone twice over.
-      await unlink(from).catch(() => {})
-      return { from: to, covered: true }
-    } catch (error) {
-      // Stopped meanwhile. Else the video is as good without it.
-      if (messageOf(error).includes('ERR_CANCELLED')) throw error
-      return { from, covered: false }
+      await Promise.all([...new Set([from, heard])].map((name) => unlink(name).catch(() => {})))
     }
+    if (cover) {
+      const picture = file('.jpg')
+      try {
+        await host.call('atomd.data.download', { url: cover, to: picture, headers }, { timeout: 30_000 })
+        await wrap(picture)
+        return { from: to, covered: true }
+      } catch (error) {
+        // Stopped meanwhile. Else the video is as good without it.
+        if (messageOf(error).includes('ERR_CANCELLED')) throw error
+      }
+    }
+    // A file of its own is one already.
+    if (!pieces) return { from, covered: false }
+    await wrap()
+    return { from: to, covered: false }
   }
 
   /** What `work` gives, unless the user stops first. */
@@ -226,7 +238,8 @@ export function start(sources: Source[]) {
     return segments.map(({ startMs = 0, endMs = startMs, text }) => ({ from: startMs / 1000, to: endMs / 1000, text }))
   }
 
-  async function download({ urls, headers }: Media, to: string, part: string, signal: AbortSignal) {
+  /** `parts` of it, or its file when there are none. */
+  async function download({ urls, headers }: Media, parts: Part[] | undefined, to: string, part: string, signal: AbortSignal) {
     const progress = host.on<{ to: string; received: number; total: number | null }>('atomd.data.progress', ({ to: file, received, total }) => {
       if (file !== to) return
       shown = t('downloading', { progress: part + (total ? `${Math.floor((received / total) * 100)}%` : `${(received / 1e6).toFixed(0)} MB`) })
@@ -235,13 +248,14 @@ export function start(sources: Source[]) {
     const cancel = () => void host.call('atomd.data.cancelDownload', { to }).catch(() => {})
     signal.addEventListener('abort', cancel)
     try {
-      for (const [i, url] of urls.entries()) {
+      const sources = parts ? [{ parts }] : urls.map((url) => ({ url }))
+      for (const [i, source] of sources.entries()) {
         signal.throwIfAborted()
         try {
-          await host.call('atomd.data.download', { url, to, headers, progress: true }, { timeout: 0 })
+          await host.call('atomd.data.download', { ...source, to, headers, progress: true }, { timeout: 0 })
           return
         } catch (error) {
-          if (signal.aborted || i === urls.length - 1) throw error
+          if (signal.aborted || i === sources.length - 1) throw error
         }
       }
     } finally {

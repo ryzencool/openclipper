@@ -1,0 +1,6 @@
+{
+  "url": "https://kick.com/example/clips/clip_01EXAMPLE0000000000000000A?sort=view",
+  "fetch": {
+    "https://kick.com/api/v2/clips/clip_01EXAMPLE0000000000000000A": "clip.json"
+  }
+}

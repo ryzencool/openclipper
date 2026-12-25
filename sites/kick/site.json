@@ -1,0 +1,6 @@
+{
+  "name": { "en": "Kick", "zh-CN": "Kick", "zh-TW": "Kick" },
+  "hosts": ["kick.com"],
+  "media": ["kick.com/*/clips/*"],
+  "links": []
+}

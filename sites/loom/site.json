@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Loom", "zh-CN": "Loom", "zh-TW": "Loom" },
+  "hosts": ["loom.com"],
+  "media": ["loom.com/share/*"],
+  "links": [
+    "https://www.loom.com/share/43d05f362f734614a2e81b4694a3a523"
+  ]
+}

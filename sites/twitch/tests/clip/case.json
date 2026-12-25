@@ -1,0 +1,6 @@
+{
+  "url": "https://www.twitch.tv/example/clip/ExampleClipSlug-1?filter=clips",
+  "fetch": {
+    "POST https://gql.twitch.tv/gql": "clip.json"
+  }
+}
