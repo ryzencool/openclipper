@@ -8,6 +8,7 @@
 import { normalizeDouyinUrl } from '../../lib/engine/douyinToMarkdown/url.ts'
 import { obj, type Json } from '../../lib/json.ts'
 import type { MediaContext } from '../../lib/media.ts'
+import { follow } from '../../lib/short.ts'
 import type { SiteContext } from '../../lib/site.ts'
 
 export const UA =
@@ -15,24 +16,11 @@ export const UA =
 const POST_ID = /\/(?:share\/)?(?:video|note|slides)\/(\d{8,})/
 const IMAGE_POST = /\/(?:share\/)?(?:note|slides)\//
 
-/** The post's id and whether its link says it is an image post; a short link is followed by hand. */
+/** The post's id and whether its link says it is an image post; a short link is followed. */
 export async function locate(ctx: Pick<SiteContext, 'url' | 'fetch'>): Promise<{ id: string; images: boolean } | null> {
-  let url = normalizeDouyinUrl(ctx.url)
-  for (let hop = 0; hop < 5; hop++) {
-    const id = POST_ID.exec(url)?.[1]
-    if (id) return { id, images: IMAGE_POST.test(url) }
-    let response: Response
-    try {
-      response = await ctx.fetch(url, { headers: { 'User-Agent': UA }, redirect: 'manual' })
-    } catch {
-      return null
-    }
-    const next = response.headers.get('location')
-    await response.body?.cancel().catch(() => undefined)
-    if (!next) return POST_ID.test(response.url) ? locate({ ...ctx, url: response.url }) : null
-    url = new URL(next, url).toString()
-  }
-  return null
+  const url = await follow(normalizeDouyinUrl(ctx.url), POST_ID, ctx.fetch, { 'User-Agent': UA }).catch(() => null)
+  const id = url && POST_ID.exec(url)?.[1]
+  return id ? { id, images: IMAGE_POST.test(url) } : null
 }
 
 // Run in the drawn page until it is true: ask for the post with the page's own

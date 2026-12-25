@@ -1,0 +1,11 @@
+{
+  "name": { "en": "Kuaishou", "zh-CN": "快手", "zh-TW": "快手" },
+  "hosts": ["kuaishou.com", "kuaishou.cn", "gifshow.com", "chenzhongtech.com"],
+  "media": [
+    "kuaishou.com/short-video/*", "kuaishou.com/f/*", "v.kuaishou.com/*", "live.kuaishou.com/u/*/*", "kuaishou.com/fw/photo/*",
+    "kuaishou.cn/short-video/*", "gifshow.com/fw/photo/*", "chenzhongtech.com/fw/photo/*"
+  ],
+  "links": [
+    "https://www.kuaishou.com/short-video/3xn9sujjgg2zh6e"
+  ]
+}

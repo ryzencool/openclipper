@@ -1,0 +1,13 @@
+{
+  "url": "https://vm.tiktok.com/ExAmPlE/",
+  "language": "en",
+  "fetch": {
+    "https://vm.tiktok.com/ExAmPlE/": {
+      "status": 301,
+      "headers": {
+        "location": "https://www.tiktok.com/@example.user/video/1000000000000000001?_r=1&_t=example"
+      }
+    },
+    "https://www.tiktok.com/@/video/1000000000000000001": "page.html"
+  }
+}

@@ -7,7 +7,7 @@
 import { formatBeijingDateTime } from '../../lib/engine/clipFooter.ts'
 import { parseDouyinShareHtml } from '../../lib/engine/douyinToMarkdown/parse.ts'
 import { isDouyinUrl, normalizeDouyinUrl } from '../../lib/engine/douyinToMarkdown/url.ts'
-import { image, paragraphs, settle, shortTitle, summary, tag } from '../../lib/body.ts'
+import { HASHTAG, image, paragraphs, settle, shortTitle, summary, tag } from '../../lib/body.ts'
 import type { Site, SiteContext, SiteNote } from '../../lib/site.ts'
 import { arr, type Json, obj, str } from '../../lib/json.ts'
 import { answered, draw, locate, UA } from './post.ts'
@@ -23,13 +23,10 @@ function bestImage(value: unknown): string {
   return best
 }
 
-// Its topics (`#旅行`, often run together: `#旅行#海边`) leave the caption for
-// the note's tags.
-const TOPIC = /#([^\s#]{1,30})/g
-
+// Its topics leave the caption for the note's tags.
 function caption(text: string): string {
   return text
-    .replace(TOPIC, '')
+    .replace(HASHTAG, '')
     // What an element the web can't show (a mini-app, a sticker) leaves behind.
     .replace(/[…\.]*\s*版本过低，升级后可展示全部信息/g, '')
     .replace(/\s*[-—–]\s*抖音\s*$/u, '')
@@ -43,7 +40,7 @@ function note(aweme: Json, id: string): SiteNote | null {
   const tags = [
     ...new Set([
       ...arr(aweme.text_extra).map((extra) => tag(str(obj(extra).hashtag_name))),
-      ...[...desc.matchAll(TOPIC)].map((m) => tag(m[1])),
+      ...[...desc.matchAll(HASHTAG)].map((m) => tag(m[1])),
     ]),
   ].filter(Boolean)
   const text = caption(desc)
@@ -103,7 +100,7 @@ async function fromSharePage(ctx: SiteContext, id: string): Promise<SiteNote | n
     const html = await response.text()
     if (!/"item_list"\s*:\s*\[\s*\{/.test(html)) return null
     const post = parseDouyinShareHtml(html, { sourceUrl: `https://www.douyin.com/video/${id}` })
-    const tags = [...new Set([...post.description.matchAll(TOPIC)].map((m) => tag(m[1])).filter(Boolean))]
+    const tags = [...new Set([...post.description.matchAll(HASHTAG)].map((m) => tag(m[1])).filter(Boolean))]
     const text = caption(post.description)
     const pictures = post.kind === 'images' ? post.images.map((slide) => slide.url) : [post.thumbnailUrl ?? '']
     const markdown = settle([...pictures.filter(Boolean).map((url) => image(url)), paragraphs(text)].filter(Boolean).join('\n\n'))

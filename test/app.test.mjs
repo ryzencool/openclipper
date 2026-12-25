@@ -540,6 +540,75 @@ describe('Threads', () => {
   })
 })
 
+describe('快手', () => {
+  const LINK = 'https://www.kuaishou.com/short-video/3xexample000001'
+  const file = (name, videoCodec, height, avgBitrate, more) => ({ url: `http://cdn.example/${name}`, backupUrl: [`https://spare.example/${name}`], videoCodec, width: (height * 16) / 9, height, avgBitrate, mute: false, ...more })
+  const post = (representation, more) => ({ photoType: 'VIDEO', caption: '示例片段 #话题', coverUrls: [{ url: 'https://pic.example/a.jpg' }], mainMvUrls: [{ url: 'https://cdn.example/main.mp4' }], manifest: { adaptationSet: [{ representation }] }, ...more })
+  const page = (...answers) => () => answer(`<script>window.INIT_STATE = ${JSON.stringify(Object.fromEntries([{ result: 1 }, ...answers].map((one, i) => [`x${i}`, one])))}</script>`, LINK)
+  const shown = (...given) => page({ result: 1, photo: post(...given) })
+
+  it('takes the file every player plays, and the smallest for its sound', async () => {
+    const files = [file('plain.mp4', 'avc', 720, 1200), file('sharp.mp4', 'hevc', 1080, 1300), file('small.mp4', 'hevc', 720, 600)]
+    const app = await press('save-video', LINK, shown(files))
+    assert.deepEqual([downloads(app), names(app)], [['https://cdn.example/plain.mp4', 'https://pic.example/a.jpg'], ['示例片段.mp4']])
+    assert.equal(app.asked[0].url, 'https://m.gifshow.com/fw/photo/3xexample000001')
+    assert.deepEqual(downloads(await press('save-audio', LINK, shown(files))), ['https://cdn.example/small.mp4'])
+  })
+
+  it('takes the whole file of a post it offers as playlists', async () => {
+    const files = [file('a.m3u8?x=1', 'avc-rt', 720, 1200), file('b.m3u8', 'hevc', 720, 600)]
+    for (const command of ['save-video', 'save-audio']) assert.equal(downloads(await press(command, LINK, shown(files)))[0], 'https://cdn.example/main.mp4')
+  })
+
+  it('says why there is none', async () => {
+    const said = async (web, link = LINK) => (await press('save-video', link, web)).toasts[0]
+    assert.equal(await said(shown([], { photoType: 'VERTICAL_ATLAS' })), 'There is no video behind this link')
+    assert.equal(await said(() => answer('', 'https://www.kuaishou.com/profile/3xexample'), 'https://v.kuaishou.com/ExAmPl'), 'There is no video behind this link')
+    assert.equal(await said(page({ result: 223 })), 'The video was taken down')
+    assert.equal(await said(page()), 'The video was taken down')
+    assert.equal(await said(page({ result: 2001 })), 'The site refused; try again later')
+    assert.equal(await said(shown([file('a.mp4', 'avc', 720, 1, { mute: true })])), 'Saved “示例片段”')
+  })
+})
+
+describe('TikTok', () => {
+  const LINK = 'https://www.tiktok.com/@example/video/1000000000000000001'
+  const file = (name, CodecType, height, DataSize) => ({ CodecType, PlayAddr: { Width: height, Height: (height * 16) / 9, DataSize: String(DataSize), UrlList: [`https://cdn.example/${name}.mp4`, `https://spare.example/${name}.mp4`] } })
+  const FILES = [file('sharp', 'h265_hvc1', 1080, 300), file('plain', 'h264', 576, 200), file('plainer', 'h264', 576, 150), file('small', 'h265_hvc1', 576, 100)]
+  const post = (more, video) => ({ id: '1000000000000000001', desc: 'A talk #topic', author: { uniqueId: 'example', downloadSetting: 0 }, video: { originCover: 'https://pic.example/a.jpg', bitrateInfo: FILES, ...video }, ...more })
+  const html = (detail) => `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({ __DEFAULT_SCOPE__: { 'webapp.video-detail': detail } })}</script>`
+  const page = (detail) => () => new Response(html(detail), { headers: { 'set-cookie': 'tt_chain_token=abc==; path=/; httponly' } })
+  const shown = (...given) => page({ statusCode: 0, itemInfo: { itemStruct: post(...given) } })
+
+  it('takes the file every player plays, with the cookie it is given for', async () => {
+    const app = await press('save-video', LINK, shown())
+    assert.deepEqual([downloads(app), names(app)], [['https://cdn.example/plain.mp4', 'https://pic.example/a.jpg'], ['A talk topic.mp4']])
+    assert.equal(app.of('atomd.data.download')[0].headers.Cookie, 'tt_chain_token=abc==')
+    assert.deepEqual(downloads(await press('save-audio', LINK, shown())), ['https://cdn.example/small.mp4'])
+  })
+
+  it('writes down the subtitles in the video’s own language', async () => {
+    const captions = [{ captionFormat: 'webvtt', url: 'https://cdn.example/translated' }, { captionFormat: 'webvtt', isOriginalCaption: true, url: 'https://cdn.example/own' }]
+    const vtt = 'WEBVTT\n\n\n00:00:00.000 --> 00:00:01.500\nHello\nthere.\n\n00:01:02.000 --> 00:01:03.000 align:start\nBye.\n'
+    const web = (url) => (url === 'https://cdn.example/own' ? new Response(vtt) : shown({}, { claInfo: { captionInfos: captions } })())
+    const app = await press('save-text', LINK, web)
+    assert.deepEqual([downloads(app), app.notes['Notes/A.md']], [[], `[this](${LINK})\n\nHello there. Bye.\n`])
+    assert.deepEqual(downloads(await press('save-text', LINK, shown())), ['https://cdn.example/small.mp4'])
+  })
+
+  it('says why there is none', async () => {
+    const said = async (web, handlers) => (await press('save-video', LINK, web, { handlers })).toasts[0]
+    assert.equal(await said(shown({ imagePost: { images: [] } })), 'There is no video behind this link')
+    assert.equal(await said(shown({ author: { downloadSetting: 3 } })), 'Its author turned off downloads')
+    assert.equal(await said(page({ statusCode: 10204 })), 'The video was taken down')
+    // It looks at who asks: drawn, the page says what it is, but not with the cookie.
+    const wait = () => new Response('Please wait...')
+    const drawn = (detail) => ({ 'atomd.web.render': ({ url }) => ({ html: html(detail), url }) })
+    assert.equal(await said(wait, drawn({ statusCode: 10216 })), 'This video can only be watched signed in')
+    assert.equal(await said(wait, drawn({ statusCode: 0, itemInfo: { itemStruct: post() } })), 'The site refused; try again later')
+  })
+})
+
 it('puts the videos of a clipped post where its links to them are', () => {
   const linked = (name) => `![](A.assets/${name}.jpg)\n\n[▶ Video](https://cdn.example/${name}.mp4?e=1)`
   const text = `---\nsource: https://v/1\n---\n\nWords\n\n${linked('a')}\n\n![](A.assets/p.jpg)\n\n${linked('b')}\n`

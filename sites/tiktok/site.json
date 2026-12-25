@@ -1,0 +1,8 @@
+{
+  "name": { "en": "TikTok", "zh-CN": "TikTok", "zh-TW": "TikTok" },
+  "hosts": ["tiktok.com"],
+  "media": ["tiktok.com/@*/video/*", "tiktok.com/t/*", "vm.tiktok.com/*", "vt.tiktok.com/*", "m.tiktok.com/v/*"],
+  "links": [
+    "https://www.tiktok.com/@tiktok/video/7106594312292453675"
+  ]
+}

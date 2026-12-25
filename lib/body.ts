@@ -60,6 +60,9 @@ export function tag(name: string): string {
   return /^\d+$/.test(cleaned) ? '' : cleaned
 }
 
+/** A topic as 抖音 and 快手 write it, often run together: `#旅行#海边`. */
+export const HASHTAG = /#([^\s#]{1,30})/g
+
 /** A topic as 微博 and 哔哩哔哩 write it. */
 export const TOPIC = /#([^#\n]{1,40}?)#/g
 

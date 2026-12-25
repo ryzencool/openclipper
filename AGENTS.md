@@ -150,6 +150,8 @@ in [`bilibili`](sites/bilibili/media.ts).
 - It runs only when the user pressed a command, in atomd itself, where there is no DOM.
 - `render` draws a page out of sight, for what only the page's own scripts can ask for:
   `waitFor` asks and leaves the answer in the page as JSON ([`douyin`](sites/douyin/media.ts)).
+- A file given only with a cookie the page set: pass it on in `headers`
+  ([`tiktok`](sites/tiktok/media.ts)). `lib/short.ts` follows a short link.
 - It returns the videos of the link in their order, mostly one. A post with none, or with
   pictures only: `{ reason: 'none' }`. `pick` chooses among the files of one video.
 - When `site.ts` needs the same data, both take it from a `post.ts` ([`weibo`](sites/weibo/post.ts)).

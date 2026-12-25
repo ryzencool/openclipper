@@ -1,0 +1,10 @@
+{
+  "url": "https://www.tiktok.com/@example.user/photo/1000000000000000002?lang=en",
+  "language": "en",
+  "fetch": {
+    "https://www.tiktok.com/@/video/1000000000000000002": "wait.html"
+  },
+  "render": {
+    "https://www.tiktok.com/@/video/1000000000000000002": "page.html"
+  }
+}

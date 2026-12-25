@@ -1,0 +1,9 @@
+{
+  "url": "https://v.kuaishou.com/ExAmPl",
+  "fetch": {
+    "https://v.kuaishou.com/ExAmPl": {
+      "file": "page.html",
+      "url": "https://v.m.chenzhongtech.com/fw/photo/3xexample000001?cc=share_copylink&shareToken=example"
+    }
+  }
+}

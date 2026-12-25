@@ -1,0 +1,6 @@
+{
+  "url": "https://www.kuaishou.com/short-video/3xexample000002?fid=1&cc=share_copylink",
+  "fetch": {
+    "https://m.gifshow.com/fw/photo/3xexample000002": "page.html"
+  }
+}
