@@ -4,7 +4,7 @@
 import { readdir, unlink } from 'fs/promises'
 import { host } from 'nsh'
 import { onMedia } from '../lib/links.ts'
-import type { Line, Media, MediaKind, MediaSite } from '../lib/media.ts'
+import type { Line, Media, MediaContext, MediaKind, MediaSite } from '../lib/media.ts'
 import { fileName, place, placeWords } from './note.ts'
 import { paragraphs } from './text.ts'
 import { say, type Word } from './words.ts'
@@ -101,7 +101,12 @@ export function start(sources: Source[]) {
     if (!source) throw refused('none')
     // Said before anything is downloaded.
     const canHear = kind !== 'speech' || (await host.call<{ stt: boolean }[]>('atomd.voice.listModels')).some(({ stt }) => stt)
-    const found = await source.find({ url, kind, fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) }) })
+    const found = await source.find({
+      url,
+      kind,
+      fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) }),
+      render: (page, options) => orStopped(render(page, options), signal),
+    })
     if ('reason' in found) throw refused(found.reason)
     signal.throwIfAborted()
     if (found.subtitles) {
@@ -150,6 +155,23 @@ export function start(sources: Source[]) {
     }
   }
 
+  /** What `work` gives, unless the user stops first. */
+  function orStopped<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+    const stopped = new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)))
+    return Promise.race([work, stopped])
+  }
+
+  /** `render` of a media.ts, with the defaults a site.ts has. */
+  const render: MediaContext['render'] = async (url, { userAgent = 'mobile', waitFor, timeout = 9000 } = {}) => {
+    try {
+      return await host.call<{ html: string; url: string }>('atomd.web.render', { url, userAgent, ready: waitFor, timeout }, { timeout: 0 })
+    } catch (error) {
+      // Stopped meanwhile. Else the page couldn't be drawn.
+      if (messageOf(error).includes('ERR_CANCELLED')) throw error
+      return null
+    }
+  }
+
   function spoken(lines: Line[]): string {
     const words = paragraphs(lines)
     if (!words) throw refused('silent')
@@ -158,9 +180,8 @@ export function start(sources: Source[]) {
 
   /** What is said in `from`, by the speech model the user set up. */
   async function transcribe(from: string, signal: AbortSignal): Promise<Line[]> {
-    const stopped = new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)))
     const heard = host.call<{ text: string; segments: { startMs?: number; endMs?: number; text: string }[] }>('atomd.voice.transcribe', { from, timestamps: true }, { timeout: 0 })
-    const { text, segments } = await Promise.race([heard, stopped])
+    const { text, segments } = await orStopped(heard, signal)
     if (!segments.length) return [{ from: 0, to: 0, text }]
     return segments.map(({ startMs = 0, endMs = startMs, text }) => ({ from: startMs / 1000, to: endMs / 1000, text }))
   }

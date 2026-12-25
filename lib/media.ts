@@ -5,6 +5,8 @@
  * one; the downloading, writing down what is said and the note are `app/`'s part.
  */
 
+import type { SiteContext } from './site.ts'
+
 export type MediaSite = {
   find: (ctx: MediaContext) => Promise<Media | { reason: NoMedia }>
 }
@@ -15,6 +17,13 @@ export type MediaContext = {
   kind: MediaKind
   /** No CORS, `redirect: 'manual'` works. Rejects when the network fails: let it. */
   fetch: (input: string, init?: RequestInit) => Promise<Response>
+  /**
+   * Draws a page where no one sees it, as `ctx.render` of a site.ts does, for
+   * what only the page's own scripts can ask for. There is no `DOMParser` to
+   * read it with: let `waitFor` leave the answer in the page as JSON. Null when
+   * the page couldn't be drawn.
+   */
+  render: SiteContext['render']
 }
 
 /** `speech`: the sound to write down what is said, so the smallest there is. */
@@ -42,7 +51,8 @@ export type Line = { from: number; to: number; text: string }
 
 /**
  * `none`: the link leads to no video. `paid`: only who paid may watch it.
+ * `closed`: its author turned off downloads.
  * `login`: only who signed in may. `gone`: taken down. `blocked`: the site
  * refused.
  */
-export type NoMedia = 'none' | 'paid' | 'login' | 'gone' | 'blocked' | 'unreadable'
+export type NoMedia = 'none' | 'paid' | 'closed' | 'login' | 'gone' | 'blocked' | 'unreadable'

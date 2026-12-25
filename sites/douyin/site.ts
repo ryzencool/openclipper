@@ -1,11 +1,7 @@
 // 抖音: a video keeps its cover and caption (the video itself isn't saved on
 // the phone), an image post (图文) its slides and caption.
 //
-// The post is the web's own `aweme/v1/web/aweme/detail`, which only answers a
-// request signed by douyin.com's security script. So the
-// post's page is drawn in a web view; the page's own fetch (signed by that
-// script) asks for the post, and its answer is left in the page as
-// `<script id="atomd-douyin">`. The share page's server-drawn state
+// The post is what its drawn page asked for (`post.ts`). The share page's server-drawn state
 // (`_ROUTER_DATA` on iesdouyin.com), which once held the post, is still read
 // first when it has it.
 import { formatBeijingDateTime } from '../../lib/engine/clipFooter.ts'
@@ -13,54 +9,7 @@ import { parseDouyinShareHtml } from '../../lib/engine/douyinToMarkdown/parse.ts
 import { isDouyinUrl, normalizeDouyinUrl } from '../../lib/engine/douyinToMarkdown/url.ts'
 import { image, paragraphs, settle, shortTitle, summary, tag } from '../../lib/body.ts'
 import type { Site, SiteContext, SiteNote } from '../../lib/site.ts'
-
-const UA =
-  'Mozilla/5.0 (Linux; Android 12; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'
-const POST_ID = /\/(?:share\/)?(?:video|note|slides)\/(\d{8,})/
-const IMAGE_POST = /\/(?:share\/)?(?:note|slides)\//
-
-type Json = Record<string, unknown>
-const obj = (value: unknown): Json => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : {})
-const arr = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
-const str = (value: unknown): string => (typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '')
-
-/** The post's id and whether its link says it is an image post; a short link is followed by hand. */
-async function locate(ctx: SiteContext): Promise<{ id: string; images: boolean } | null> {
-  let url = normalizeDouyinUrl(ctx.url)
-  for (let hop = 0; hop < 5; hop++) {
-    const id = POST_ID.exec(url)?.[1]
-    if (id) return { id, images: IMAGE_POST.test(url) }
-    let response: Response
-    try {
-      response = await ctx.fetch(url, { headers: { 'User-Agent': UA }, redirect: 'manual' })
-    } catch {
-      return null
-    }
-    const next = response.headers.get('location')
-    await response.body?.cancel().catch(() => undefined)
-    if (!next) return POST_ID.test(response.url) ? locate({ ...ctx, url: response.url }) : null
-    url = new URL(next, url).toString()
-  }
-  return null
-}
-
-// Run in the drawn page until it is true: ask for the post with the page's own
-// (signed) fetch, a few times while its security script starts, and leave the
-// answer in the page. A post that is gone (`filter_detail`) ends it at once.
-function asker(id: string): string {
-  return `(function(){
-var done=document.getElementById('atomd-douyin');if(done)return true;
-var s=window.__atomdDouyin||(window.__atomdDouyin={tries:0,busy:false});
-if(s.busy||s.tries>=6)return !s.busy&&s.tries>=6;
-s.busy=true;s.tries++;
-fetch('/aweme/v1/web/aweme/detail/?device_platform=webapp&aid=6383&channel=channel_pc_web&aweme_id=${id}',{credentials:'include'})
-.then(function(r){return r.text()}).then(function(t){
-var j=null;try{j=JSON.parse(t)}catch(e){}
-if(j&&j.filter_detail&&!j.aweme_detail)s.tries=99;
-if(j&&j.aweme_detail){var e=document.createElement('script');e.type='application/json';e.id='atomd-douyin';e.textContent=JSON.stringify(j.aweme_detail);(document.head||document.documentElement).appendChild(e)}
-}).catch(function(){}).then(function(){setTimeout(function(){s.busy=false},s.tries*400)});
-return false})()`
-}
+import { answered, arr, draw, type Json, locate, obj, str, UA } from './post.ts'
 
 // url_list holds the same picture on several hosts and formats: the original
 // (`~noop`), else an unshrunk JPEG; never the watermarked copy.
@@ -119,16 +68,9 @@ function note(aweme: Json, id: string): SiteNote | null {
 
 /** The post as the drawn page left it, or found in the page's own state. */
 function fromPage(html: string, id: string): Json | null {
-  const doc = new DOMParser().parseFromString(html, 'text/html')
-  const asked = doc.getElementById('atomd-douyin')?.textContent
-  if (asked) {
-    try {
-      return obj(JSON.parse(asked))
-    } catch {
-      // Below.
-    }
-  }
-  const state = doc.getElementById('RENDER_DATA')?.textContent
+  const asked = answered(html)
+  if (asked) return asked
+  const state = new DOMParser().parseFromString(html, 'text/html').getElementById('RENDER_DATA')?.textContent
   if (!state) return null
   let data: unknown
   try {
@@ -187,11 +129,7 @@ export default {
     if (!post) return null
     const shared = await fromSharePage(ctx, post.id)
     if (shared) return shared
-    const page = await ctx.render(`https://www.douyin.com/${post.images ? 'note' : 'video'}/${post.id}`, {
-      userAgent: 'desktop',
-      waitFor: asker(post.id),
-      timeout: 15_000,
-    })
+    const page = await draw(ctx.render, post)
     const aweme = page ? fromPage(page.html, post.id) : null
     return aweme ? note(aweme, post.id) : null
   },

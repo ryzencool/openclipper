@@ -116,15 +116,7 @@ function contextOf(url, language, network) {
       throw Object.assign(new PageTypeError(error?.message ?? String(error)), { reason: error?.name === 'AbortError' ? 'timeout' : (error?.reason ?? 'network') })
     }
   }
-  const render = async (input, options = {}) => {
-    const agent = options.userAgent || 'mobile'
-    const drawn = await network.render(new URL(input).href, {
-      userAgent: agent === 'mobile' ? MOBILE_UA : agent === 'desktop' ? DESKTOP_UA : agent,
-      waitFor: options.waitFor ?? '',
-      timeout: Math.max(1000, Math.min(Number(options.timeout) || 9000, 20_000)),
-    })
-    return drawn?.html ? { html: drawn.html, url: drawn.url || input } : null
-  }
+  const render = rendererOf(network)
   const meta = (doc) => metaOf(doc, bases.get(doc) ?? url)
   return { page, site: { url, language, fetch, render, parse, markdown, meta, jsonLd, summary, tags: tagsOf } }
 }
@@ -371,4 +363,17 @@ function text(value) {
 
 function resolved(value, base) {
   return value && URL.canParse(value, base) ? new URL(value, base).href : ''
+}
+
+/** `render` as a site's scripts have it, over `network.render`. */
+export function rendererOf(network) {
+  return async (input, options = {}) => {
+    const agent = options.userAgent || 'mobile'
+    const drawn = await network.render(new URL(input).href, {
+      userAgent: agent === 'mobile' ? MOBILE_UA : agent === 'desktop' ? DESKTOP_UA : agent,
+      waitFor: options.waitFor ?? '',
+      timeout: Math.max(1000, Math.min(Number(options.timeout) || 9000, 20_000)),
+    })
+    return drawn?.html ? { html: drawn.html, url: drawn.url || input } : null
+  }
 }

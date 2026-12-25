@@ -54,7 +54,7 @@ async function failure(site, link) {
     try {
       const clip = await reader.clip(link)
       const read = clip && !clip.reason && clip.title
-      if (read) why = await mediaFailure(site, link)
+      if (read) why = await mediaFailure(site, link, reader.network)
       if (read && !why) return ''
       if (!read) why = clip ? (clip.reason ?? 'no title') : 'not taken by this site'
       // Taken down: the link has to be replaced, trying again won't help.

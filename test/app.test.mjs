@@ -16,7 +16,20 @@ const VIEW = { bvid: 'BV1000000001', title: 'A: talk', pic: 'http://i0.example/a
 const DASH = { dash: { audio: [{ baseUrl: 'https://cdn.example/low', bandwidth: 1, codecs: 'mp4a.40.2' }, { baseUrl: 'https://cdn.example/high', backupUrl: ['https://spare.example/high'], bandwidth: 2, codecs: 'mp4a.40.2' }, { baseUrl: 'https://cdn.example/other', bandwidth: 3, codecs: 'ec-3' }] } }
 const WHOLE = { durl: [{ url: 'https://cdn.example/whole.mp4', backup_url: null }] }
 
-function atomd({ view = { code: 0, data: VIEW }, notes = { 'Notes/A.md': NOTE }, handlers = {}, redirect, subtitles = [] } = {}) {
+const DOUYIN = 'https://v.douyin.com/ExAmPlE/'
+const file = (name, height, is_h265, data_size) => ({ is_h265, play_addr: { width: (height * 16) / 9, height, data_size, url_list: [`https://cdn.example/${name}`, `https://spare.example/${name}`] } })
+const POST = {
+  desc: 'A </script> talk #topic',
+  series_paid_info: { item_price: 0 },
+  // The site's own limit, not the author's.
+  video_control: { allow_download: false, download_info: { fail_info: { reason: 'video_duration' } } },
+  video: {
+    origin_cover: { url_list: ['https://p.example/a.webp', 'https://p.example/a.jpeg?x=1'] },
+    bit_rate: [{ ...file('silent', 1080, 0, 850), format: 'dash' }, { ...file('silent-small', 360, 0, 50), format: 'dash' }, file('4k', 2160, 1, 900), file('1080', 1080, 0, 800), file('720', 720, 0, 500), file('small', 576, 1, 100)],
+  },
+}
+
+function atomd({ post = POST, view = { code: 0, data: VIEW }, notes = { 'Notes/A.md': NOTE }, handlers = {}, redirect, subtitles = [] } = {}) {
   const listeners = new Map()
   const app = { asked: [], calls: [], toasts: [], about: [], status: [], removed: [], notes }
   const emit = (name, data) => listeners.get(name)?.forEach((listener) => listener(data))
@@ -39,6 +52,10 @@ function atomd({ view = { code: 0, data: VIEW }, notes = { 'Notes/A.md': NOTE },
       if (ifHash !== String(notes[path].length)) throw new Error('ERR_CONFLICT: changed')
       assert.equal(find, notes[path])
       notes[path] = replace
+    },
+    'atomd.web.render': ({ url }) => {
+      const answer = JSON.stringify(post).replace(/</g, '\\u003c')
+      return { html: `<html><head><script type="application/json" id="atomd-douyin">${answer}</script></head><body></body></html>`, url, ready: true }
     },
     ...handlers,
   }
@@ -63,6 +80,7 @@ function atomd({ view = { code: 0, data: VIEW }, notes = { 'Notes/A.md': NOTE },
     app.asked.push({ url, headers: init.headers })
     if (redirect instanceof Error) throw redirect
     if (redirect && url.startsWith('https://b23.tv/')) return new Response(null, { status: 302, headers: { location: redirect } })
+    if (url === DOUYIN) return new Response(null, { status: 302, headers: { location: 'https://www.iesdouyin.com/share/video/7000000000000000001/?region=CN' } })
     if (url.includes('/view?')) return Response.json(view)
     if (url.includes('/player/v2?')) return Response.json({ code: 0, data: { need_login_subtitle: !subtitles.length, subtitle: { subtitles: subtitles.length ? [{ subtitle_url: '//subtitles.example/1.json' }] : [] } } })
     if (url === 'https://subtitles.example/1.json') return Response.json({ body: subtitles })
@@ -103,6 +121,44 @@ describe('saving from a link', () => {
     assert.deepEqual(app.status, ['Finding the video…', 'Downloading 50%', null])
     // What it downloaded, and what an earlier run left; nothing else.
     assert.ok(app.removed.includes(download.to) && app.removed.includes('1700000000000.mp4.part') && !app.removed.includes('keep.json'))
+  })
+
+  it('asks what only the page can ask for in the page, drawn out of sight', async () => {
+    const note = `[this](${DOUYIN})\n`
+    const app = atomd({ notes: { 'Notes/A.md': note } })
+    app.press('save-video', DOUYIN)
+    await app.done()
+    const [asked] = app.of('atomd.web.render')
+    assert.deepEqual([asked.url, asked.userAgent, asked.timeout], ['https://www.douyin.com/video/7000000000000000001', 'desktop', 15_000])
+    assert.match(asked.ready, /aweme_id=7000000000000000001'/)
+    // The largest every player plays.
+    const [download, picture] = app.of('atomd.data.download')
+    assert.deepEqual([download.url, download.headers.Referer, picture.url], ['https://cdn.example/1080', 'https://www.douyin.com/', 'https://p.example/a.jpeg?x=1'])
+    assert.deepEqual(app.toasts, ['Saved “A </script> talk”'])
+
+    const heard = atomd({ notes: { 'Notes/A.md': note } })
+    heard.press('save-audio', DOUYIN)
+    await heard.done()
+    assert.deepEqual(heard.of('atomd.data.download').map(({ url }) => url), ['https://cdn.example/small'])
+  })
+
+  it('says why a page it had drawn holds no video', async () => {
+    const said = async (options) => {
+      const app = atomd({ notes: { 'Notes/A.md': `[this](${DOUYIN})\n` }, ...options })
+      app.press('save-video', DOUYIN)
+      await app.done()
+      assert.deepEqual(app.of('atomd.data.download'), [])
+      return app.toasts.at(-1)
+    }
+    const words = await Promise.all([
+      said({ post: { ...POST, series_paid_info: { item_price: 100 } } }),
+      said({ post: { ...POST, images: [{}] } }),
+      said({ post: { ...POST, video_control: { allow_download: false, download_info: { fail_info: { reason: 'only_self' } } } } }),
+      said({ handlers: { 'atomd.web.render': () => { throw new Error('did not load') } } }),
+      said({ handlers: { 'atomd.web.render': () => ({ html: '<html></html>', url: DOUYIN, ready: false }) } }),
+    ])
+    assert.match(words[2], /author turned off downloads/)
+    assert.equal(new Set(words).size, 5, words.join('\n'))
   })
 
   it('takes the best sound alone, from a spare server when the first fails', async () => {

@@ -1,6 +1,7 @@
 {
   "name": { "en": "Douyin", "zh-CN": "抖音", "zh-TW": "抖音" },
   "hosts": ["douyin.com", "iesdouyin.com"],
+  "media": ["douyin.com/video/*", "v.douyin.com/*", "iesdouyin.com/share/video/*"],
   "links": [
     "https://www.douyin.com/video/7648437100040485594"
   ]

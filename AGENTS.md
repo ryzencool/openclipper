@@ -147,9 +147,12 @@ is; `app/` offers the commands, downloads the file and puts it into the note. In
 `["example.com/video/*"]`. The type is in [`lib/media.ts`](lib/media.ts), an example
 in [`bilibili`](sites/bilibili/media.ts).
 
-- It runs only when the user pressed a command, in atomd itself: no DOM, no `render`.
+- It runs only when the user pressed a command, in atomd itself, where there is no DOM.
+- `render` draws a page out of sight, for what only the page's own scripts can ask for:
+  `waitFor` asks and leaves the answer in the page as JSON ([`douyin`](sites/douyin/media.ts)).
 - Give what the site's own player gives a visitor without an account. Paid, private
-  or protected (DRM) videos: return the reason.
+  or protected (DRM) videos, and those whose author turned off downloads: return the
+  reason.
 - One MP4 file, whole or in fragments. A playlist of pieces (HLS) can't be saved yet.
 - `cover` is the video's picture, a JPEG or a PNG, no larger than a screen needs. It
   goes into the file, and takes the place of the picture the clipped page starts with.

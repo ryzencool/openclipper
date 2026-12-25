@@ -22,7 +22,7 @@ const GRANTS = {
   host: [
     'atomd.commands.run', 'atomd.data.cancelDownload', 'atomd.data.download', 'atomd.dialog.confirm', 'atomd.media.write', 'atomd.statusBar.set',
     'atomd.toast.show', 'atomd.vault.attach', 'atomd.vault.edit', 'atomd.vault.read',
-    'atomd.voice.listModels', 'atomd.voice.transcribe',
+    'atomd.voice.listModels', 'atomd.voice.transcribe', 'atomd.web.render',
   ],
   // A site keeps its videos on servers under any number of names.
   network: { hosts: ['*'] },
