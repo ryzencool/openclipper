@@ -6,6 +6,7 @@
 // script) asks for the post, and its answer is left in the page as
 // `<script id="atomd-douyin">`.
 import { normalizeDouyinUrl } from '../../lib/engine/douyinToMarkdown/url.ts'
+import type { MediaContext } from '../../lib/media.ts'
 import type { SiteContext } from '../../lib/site.ts'
 
 export const UA =
@@ -40,13 +41,10 @@ export async function locate(ctx: Pick<SiteContext, 'url' | 'fetch'>): Promise<{
 
 // Run in the drawn page until it is true: ask for the post with the page's own
 // (signed) fetch, a few times while its security script starts, and leave the
-// answer in the page. A post that is gone (`filter_detail`) ends it at once, and
-// so does a check that a person is there: the page holds the answer back until
-// someone passes it, and no one sees this page.
+// answer in the page. A post that is gone (`filter_detail`) ends it at once.
 function asker(id: string): string {
   return `(function(){
 var done=document.getElementById('atomd-douyin');if(done)return true;
-var check=document.querySelector('iframe[src*="verifycenter/captcha"]');if(check&&check.getBoundingClientRect().height>0)return true;
 var s=window.__atomdDouyin||(window.__atomdDouyin={tries:0,busy:false});
 if(s.busy||s.tries>=6)return !s.busy&&s.tries>=6;
 s.busy=true;s.tries++;
@@ -59,12 +57,21 @@ if(j&&j.aweme_detail){var e=document.createElement('script');e.type='application
 return false})()`
 }
 
-/** The post's page, drawn, with its answer in it. */
-export function draw(render: SiteContext['render'], { id, images }: { id: string; images: boolean }) {
-  return render(`https://www.douyin.com/${images ? 'note' : 'video'}/${id}`, { userAgent: 'desktop', waitFor: asker(id), timeout: 15_000 })
+// Whether the page checks that a person is there: it holds the answer back until
+// someone passes the check.
+const CHECK = `(function(){var f=document.querySelector('iframe[src*="verifycenter/captcha"]');return !!f&&f.getBoundingClientRect().height>0})()`
+
+/** The post's page, drawn, with its answer in it. A check is shown to the user when they are there (`seen`), else it ends it. */
+export function draw(render: MediaContext['render'], { id, images }: { id: string; images: boolean }, seen = false) {
+  return render(`https://www.douyin.com/${images ? 'note' : 'video'}/${id}`, {
+    userAgent: 'desktop',
+    // A slow phone takes long over a page this heavy.
+    timeout: seen ? 30_000 : 15_000,
+    ...(seen ? { waitFor: asker(id), show: CHECK } : { waitFor: `${asker(id)}||${CHECK}` }),
+  })
 }
 
-/** Whether the page wants a person to pass a check first. */
+/** Whether the page still wants a person to pass a check. */
 export const checking = (html: string): boolean => /<iframe[^>]*\ssrc="[^"]*verifycenter\/captcha/.test(html)
 
 /** The answer the page's own request left in it. */

@@ -129,8 +129,10 @@ describe('saving from a link', () => {
     app.press('save-video', DOUYIN)
     await app.done()
     const [asked] = app.of('atomd.web.render')
-    assert.deepEqual([asked.url, asked.userAgent, asked.timeout], ['https://www.douyin.com/video/7000000000000000001', 'desktop', 15_000])
+    assert.deepEqual([asked.url, asked.userAgent, asked.timeout], ['https://www.douyin.com/video/7000000000000000001', 'desktop', 30_000])
     assert.match(asked.ready, /aweme_id=7000000000000000001'/)
+    // A check that a person is there is the user's to pass.
+    assert.match(asked.show, /verifycenter/)
     // The largest every player plays.
     const [download, picture] = app.of('atomd.data.download')
     assert.deepEqual([download.url, download.headers.Referer, picture.url], ['https://cdn.example/1080', 'https://www.douyin.com/', 'https://p.example/a.jpeg?x=1'])
@@ -159,7 +161,7 @@ describe('saving from a link', () => {
       said({ handlers: { 'atomd.web.render': () => ({ html: '<html><iframe id="" src="https://rmc.bytedance.com/verifycenter/captcha/v2?from=iframe"></iframe></html>', url: DOUYIN, ready: true }) } }),
     ])
     assert.match(words[2], /author turned off downloads/)
-    assert.match(words[5], /a person/)
+    assert.match(words[5], /pass its check/)
     assert.equal(new Set(words).size, 6, words.join('\n'))
   })
 

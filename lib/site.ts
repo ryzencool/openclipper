@@ -63,7 +63,7 @@ export type SiteContext = {
   tags: (values: string[]) => string[]
 }
 
-type RenderOptions = {
+export type RenderOptions = {
   /** `mobile` (the default), `desktop`, or a whole User-Agent string. */
   userAgent?: string
   /** A JavaScript expression; the page is taken once it is true (else when its text settles). */

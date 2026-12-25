@@ -162,9 +162,9 @@ export function start(sources: Source[]) {
   }
 
   /** `render` of a media.ts, with the defaults a site.ts has. */
-  const render: MediaContext['render'] = async (url, { userAgent = 'mobile', waitFor, timeout = 9000 } = {}) => {
+  const render: MediaContext['render'] = async (url, { userAgent = 'mobile', waitFor, show, timeout = 9000 } = {}) => {
     try {
-      return await host.call<{ html: string; url: string }>('atomd.web.render', { url, userAgent, ready: waitFor, timeout }, { timeout: 0 })
+      return await host.call<{ html: string; url: string }>('atomd.web.render', { url, userAgent, ready: waitFor, show, timeout }, { timeout: 0 })
     } catch (error) {
       // Stopped meanwhile. Else the page couldn't be drawn.
       if (messageOf(error).includes('ERR_CANCELLED')) throw error

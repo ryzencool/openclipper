@@ -5,7 +5,7 @@
  * one; the downloading, writing down what is said and the note are `app/`'s part.
  */
 
-import type { SiteContext } from './site.ts'
+import type { RenderOptions } from './site.ts'
 
 export type MediaSite = {
   find: (ctx: MediaContext) => Promise<Media | { reason: NoMedia }>
@@ -21,9 +21,11 @@ export type MediaContext = {
    * Draws a page where no one sees it, as `ctx.render` of a site.ts does, for
    * what only the page's own scripts can ask for. There is no `DOMParser` to
    * read it with: let `waitFor` leave the answer in the page as JSON. Null when
-   * the page couldn't be drawn.
+   * the page couldn't be drawn. `show` is an expression true while the page
+   * needs a person (a check that they are one): the user, who pressed for this,
+   * then sees the page until it no longer is, or they close it.
    */
-  render: SiteContext['render']
+  render: (url: string, options?: RenderOptions & { show?: string }) => Promise<{ html: string; url: string } | null>
 }
 
 /** `speech`: the sound to write down what is said, so the smallest there is. */

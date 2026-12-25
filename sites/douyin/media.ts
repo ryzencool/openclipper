@@ -10,7 +10,7 @@ export default {
   async find({ url, kind, fetch, render }) {
     const post = await locate({ url, fetch })
     if (!post || post.images) return { reason: 'none' }
-    const page = await draw(render, post)
+    const page = await draw(render, post, true)
     const aweme = page && answered(page.html)
     if (!aweme) return { reason: !page ? 'blocked' : checking(page.html) ? 'human' : 'unreadable' }
     // Pictures with music are a post of their own kind.
