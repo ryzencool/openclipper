@@ -6,13 +6,10 @@
 import { stream } from '../../lib/hls.ts'
 import { arr, jsonAfter, obj, str, type Json } from '../../lib/json.ts'
 import { pick, type File, type Line, type Media, type MediaContext, type MediaKind, type MediaSite, type NoMedia, type Part } from '../../lib/media.ts'
+import { ID, UA, YOUTUBE } from './video.ts'
 
-const ID = /^https:\/\/(?:(?:[^/?#]+\.)?youtube\.com\/(?:watch\/?\?(?:[^#]*&)?v=|(?:shorts|live|embed)\/)|(?:www\.)?youtu\.be\/)([\w-]{11})(?![\w-])/i
-const YOUTUBE = 'https://www.youtube.com'
 /** The site the player is on: it wants one, and not YouTube itself. This plugin's home. */
 const HOME = 'https://github.com/'
-/** Only Safari is given a stream made of plain pieces. */
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15'
 const VISION = { clientName: 'VISIONOS', clientVersion: '1.02', deviceMake: 'Apple', deviceModel: 'RealityDevice17,1', osName: 'visionOS', osVersion: '26.5.23O471', hl: 'en' }
 /** A whole file asked for in one go comes no faster than it plays. */
 const PIECE = 10_000_000

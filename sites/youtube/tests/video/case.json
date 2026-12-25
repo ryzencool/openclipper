@@ -1,0 +1,6 @@
+{
+  "url": "https://youtu.be/AAAAAAAAAAA?si=shared",
+  "fetch": {
+    "https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DAAAAAAAAAAA": "about.json"
+  }
+}
