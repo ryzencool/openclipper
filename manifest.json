@@ -2,20 +2,62 @@
   "id": "openclipper",
   "name": "OpenClipper",
   "description": {
-    "en": "Clips WeChat, Bilibili, Xiaohongshu, Zhihu, X and other sites on your phone.",
-    "zh-CN": "在手机上剪藏微信公众号、哔哩哔哩、小红书、知乎、X 等网站。",
-    "zh-TW": "在手機上剪藏微信公眾號、嗶哩嗶哩、小紅書、知乎、X 等網站。"
+    "en": "Clips WeChat, Bilibili, Xiaohongshu, Zhihu, X and other sites on your phone, and saves videos from Bilibili, Weibo, X and more, their sound, or what is said in them, written down by the speech service you set up.",
+    "zh-CN": "在手机上剪藏微信公众号、哔哩哔哩、小红书、知乎、X 等网站，也能保存哔哩哔哩、微博、X 等网站的视频和声音，或者用你设置的语音服务转成文字。",
+    "zh-TW": "在手機上剪藏微信公眾號、嗶哩嗶哩、小紅書、知乎、X 等網站，也能儲存嗶哩嗶哩、微博、X 等網站的影片和聲音，或者用你設定的語音服務轉成文字。"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "atomd",
   "repo": "ryzencool/openclipper",
   "icon": "icon.svg",
   "api": 2,
   "minApi": "2.6",
-  "platforms": [
-    "mobile"
-  ],
   "contributes": {
+    "commands": [
+      {
+        "id": "save-video",
+        "title": {
+          "en": "Save video",
+          "zh-CN": "保存视频",
+          "zh-TW": "儲存影片"
+        },
+        "when": "menu == 'link' && linkUrl =~ '^https?://([^/?#]+\\.)?(archive\\.org(/details/[^?#]+)|bilibili\\.com(/video/[^?#]+|/[^?#]+/video/[^?#]+)|b23\\.tv(/[^?#]+)|bsky\\.app(/profile/[^?#]+/post/[^?#]+)|douyin\\.com(/video/[^?#]+)|v\\.douyin\\.com(/[^?#]+)|iesdouyin\\.com(/share/video/[^?#]+)|facebook\\.com(/watch|/[^?#]+/videos/[^?#]+|/reel/[^?#]+|/share/v/[^?#]+|/share/r/[^?#]+)|fb\\.watch(/[^?#]+)|imgur\\.com(/[^?#]+)|instagram\\.com(/p/[^?#]+|/reel/[^?#]+|/reels/[^?#]+|/tv/[^?#]+|/[^?#]+/p/[^?#]+|/[^?#]+/reel/[^?#]+)|kick\\.com(/[^?#]+/clips/[^?#]+)|kuaishou\\.com(/short-video/[^?#]+|/f/[^?#]+|/fw/photo/[^?#]+)|v\\.kuaishou\\.com(/[^?#]+)|live\\.kuaishou\\.com(/u/[^?#]+/[^?#]+)|kuaishou\\.cn(/short-video/[^?#]+)|gifshow\\.com(/fw/photo/[^?#]+)|chenzhongtech\\.com(/fw/photo/[^?#]+)|loom\\.com(/share/[^?#]+)|odysee\\.com(/[^?#]+)|framatube\\.org(/w/[^?#]+|/videos/watch/[^?#]+)|peertube\\.tv(/w/[^?#]+|/videos/watch/[^?#]+)|tilvids\\.com(/w/[^?#]+|/videos/watch/[^?#]+)|video\\.blender\\.org(/w/[^?#]+|/videos/watch/[^?#]+)|makertube\\.net(/w/[^?#]+|/videos/watch/[^?#]+)|diode\\.zone(/w/[^?#]+|/videos/watch/[^?#]+)|spectra\\.video(/w/[^?#]+|/videos/watch/[^?#]+)|tube\\.tchncs\\.de(/w/[^?#]+|/videos/watch/[^?#]+)|clip\\.place(/w/[^?#]+|/videos/watch/[^?#]+)|tubefree\\.org(/w/[^?#]+|/videos/watch/[^?#]+)|peertube\\.stream(/w/[^?#]+|/videos/watch/[^?#]+)|lostpod\\.space(/w/[^?#]+|/videos/watch/[^?#]+)|gnulinux\\.tube(/w/[^?#]+|/videos/watch/[^?#]+)|tube\\.p2p\\.legal(/w/[^?#]+|/videos/watch/[^?#]+)|video\\.tedomum\\.net(/w/[^?#]+|/videos/watch/[^?#]+)|videos\\.trom\\.tf(/w/[^?#]+|/videos/watch/[^?#]+)|video\\.ploud\\.fr(/w/[^?#]+|/videos/watch/[^?#]+)|urbanists\\.video(/w/[^?#]+|/videos/watch/[^?#]+)|video\\.infosec\\.exchange(/w/[^?#]+|/videos/watch/[^?#]+)|kolektiva\\.media(/w/[^?#]+|/videos/watch/[^?#]+)|pinterest\\.com(/pin/[^?#]+)|pinterest\\.co\\.uk(/pin/[^?#]+)|pinterest\\.de(/pin/[^?#]+)|pinterest\\.fr(/pin/[^?#]+)|pinterest\\.jp(/pin/[^?#]+)|pinterest\\.ca(/pin/[^?#]+)|pinterest\\.es(/pin/[^?#]+)|pinterest\\.it(/pin/[^?#]+)|pin\\.it(/[^?#]+)|reddit\\.com(/r/[^?#]+/comments/[^?#]+|/user/[^?#]+/comments/[^?#]+|/comments/[^?#]+|/r/[^?#]+/s/[^?#]+)|redd\\.it(/[^?#]+)|rumble\\.com(/v[^?#]+|/embed/[^?#]+)|streamable\\.com(/[^?#]+)|ted\\.com(/talks/[^?#]+)|threads\\.com(/@[^?#]+/post/[^?#]+)|threads\\.net(/@[^?#]+/post/[^?#]+)|tiktok\\.com(/@[^?#]+/video/[^?#]+|/t/[^?#]+)|vm\\.tiktok\\.com(/[^?#]+)|vt\\.tiktok\\.com(/[^?#]+)|m\\.tiktok\\.com(/v/[^?#]+)|tumblr\\.com(/post/[^?#]+|/[^?#]+/[^?#]+)|clips\\.twitch\\.tv(/[^?#]+)|twitch\\.tv(/[^?#]+/clip/[^?#]+)|m\\.twitch\\.tv(/clip/[^?#]+)|weibo\\.com(/tv/show/[^?#]+|/[^?#]+/[^?#]+)|video\\.weibo\\.com(/show)|m\\.weibo\\.cn(/detail/[^?#]+|/status/[^?#]+)|t\\.cn(/[^?#]+)|x\\.com(/[^?#]+/status/[^?#]+)|twitter\\.com(/[^?#]+/status/[^?#]+)|xiaohongshu\\.com(/explore/[^?#]+|/discovery/item/[^?#]+)|xhslink\\.com(/[^?#]+)|xhslink\\.cn(/[^?#]+)|youtube\\.com(/watch|/shorts/[^?#]+|/live/[^?#]+|/embed/[^?#]+)|youtu\\.be(/[^?#]+))'"
+      },
+      {
+        "id": "save-audio",
+        "title": {
+          "en": "Save audio",
+          "zh-CN": "只存声音",
+          "zh-TW": "只存聲音"
+        },
+        "when": "menu == 'link' && linkUrl =~ '^https?://([^/?#]+\\.)?(archive\\.org(/details/[^?#]+)|bilibili\\.com(/video/[^?#]+|/[^?#]+/video/[^?#]+)|b23\\.tv(/[^?#]+)|bsky\\.app(/profile/[^?#]+/post/[^?#]+)|douyin\\.com(/video/[^?#]+)|v\\.douyin\\.com(/[^?#]+)|iesdouyin\\.com(/share/video/[^?#]+)|facebook\\.com(/watch|/[^?#]+/videos/[^?#]+|/reel/[^?#]+|/share/v/[^?#]+|/share/r/[^?#]+)|fb\\.watch(/[^?#]+)|imgur\\.com(/[^?#]+)|instagram\\.com(/p/[^?#]+|/reel/[^?#]+|/reels/[^?#]+|/tv/[^?#]+|/[^?#]+/p/[^?#]+|/[^?#]+/reel/[^?#]+)|kick\\.com(/[^?#]+/clips/[^?#]+)|kuaishou\\.com(/short-video/[^?#]+|/f/[^?#]+|/fw/photo/[^?#]+)|v\\.kuaishou\\.com(/[^?#]+)|live\\.kuaishou\\.com(/u/[^?#]+/[^?#]+)|kuaishou\\.cn(/short-video/[^?#]+)|gifshow\\.com(/fw/photo/[^?#]+)|chenzhongtech\\.com(/fw/photo/[^?#]+)|loom\\.com(/share/[^?#]+)|odysee\\.com(/[^?#]+)|framatube\\.org(/w/[^?#]+|/videos/watch/[^?#]+)|peertube\\.tv(/w/[^?#]+|/videos/watch/[^?#]+)|tilvids\\.com(/w/[^?#]+|/videos/watch/[^?#]+)|video\\.blender\\.org(/w/[^?#]+|/videos/watch/[^?#]+)|makertube\\.net(/w/[^?#]+|/videos/watch/[^?#]+)|diode\\.zone(/w/[^?#]+|/videos/watch/[^?#]+)|spectra\\.video(/w/[^?#]+|/videos/watch/[^?#]+)|tube\\.tchncs\\.de(/w/[^?#]+|/videos/watch/[^?#]+)|clip\\.place(/w/[^?#]+|/videos/watch/[^?#]+)|tubefree\\.org(/w/[^?#]+|/videos/watch/[^?#]+)|peertube\\.stream(/w/[^?#]+|/videos/watch/[^?#]+)|lostpod\\.space(/w/[^?#]+|/videos/watch/[^?#]+)|gnulinux\\.tube(/w/[^?#]+|/videos/watch/[^?#]+)|tube\\.p2p\\.legal(/w/[^?#]+|/videos/watch/[^?#]+)|video\\.tedomum\\.net(/w/[^?#]+|/videos/watch/[^?#]+)|videos\\.trom\\.tf(/w/[^?#]+|/videos/watch/[^?#]+)|video\\.ploud\\.fr(/w/[^?#]+|/videos/watch/[^?#]+)|urbanists\\.video(/w/[^?#]+|/videos/watch/[^?#]+)|video\\.infosec\\.exchange(/w/[^?#]+|/videos/watch/[^?#]+)|kolektiva\\.media(/w/[^?#]+|/videos/watch/[^?#]+)|pinterest\\.com(/pin/[^?#]+)|pinterest\\.co\\.uk(/pin/[^?#]+)|pinterest\\.de(/pin/[^?#]+)|pinterest\\.fr(/pin/[^?#]+)|pinterest\\.jp(/pin/[^?#]+)|pinterest\\.ca(/pin/[^?#]+)|pinterest\\.es(/pin/[^?#]+)|pinterest\\.it(/pin/[^?#]+)|pin\\.it(/[^?#]+)|reddit\\.com(/r/[^?#]+/comments/[^?#]+|/user/[^?#]+/comments/[^?#]+|/comments/[^?#]+|/r/[^?#]+/s/[^?#]+)|redd\\.it(/[^?#]+)|rumble\\.com(/v[^?#]+|/embed/[^?#]+)|streamable\\.com(/[^?#]+)|ted\\.com(/talks/[^?#]+)|threads\\.com(/@[^?#]+/post/[^?#]+)|threads\\.net(/@[^?#]+/post/[^?#]+)|tiktok\\.com(/@[^?#]+/video/[^?#]+|/t/[^?#]+)|vm\\.tiktok\\.com(/[^?#]+)|vt\\.tiktok\\.com(/[^?#]+)|m\\.tiktok\\.com(/v/[^?#]+)|tumblr\\.com(/post/[^?#]+|/[^?#]+/[^?#]+)|clips\\.twitch\\.tv(/[^?#]+)|twitch\\.tv(/[^?#]+/clip/[^?#]+)|m\\.twitch\\.tv(/clip/[^?#]+)|weibo\\.com(/tv/show/[^?#]+|/[^?#]+/[^?#]+)|video\\.weibo\\.com(/show)|m\\.weibo\\.cn(/detail/[^?#]+|/status/[^?#]+)|t\\.cn(/[^?#]+)|x\\.com(/[^?#]+/status/[^?#]+)|twitter\\.com(/[^?#]+/status/[^?#]+)|xiaohongshu\\.com(/explore/[^?#]+|/discovery/item/[^?#]+)|xhslink\\.com(/[^?#]+)|xhslink\\.cn(/[^?#]+)|youtube\\.com(/watch|/shorts/[^?#]+|/live/[^?#]+|/embed/[^?#]+)|youtu\\.be(/[^?#]+))'"
+      },
+      {
+        "id": "save-text",
+        "title": {
+          "en": "Save text",
+          "zh-CN": "转成文字",
+          "zh-TW": "轉成文字"
+        },
+        "when": "menu == 'link' && linkUrl =~ '^https?://([^/?#]+\\.)?(archive\\.org(/details/[^?#]+)|bilibili\\.com(/video/[^?#]+|/[^?#]+/video/[^?#]+)|b23\\.tv(/[^?#]+)|bsky\\.app(/profile/[^?#]+/post/[^?#]+)|douyin\\.com(/video/[^?#]+)|v\\.douyin\\.com(/[^?#]+)|iesdouyin\\.com(/share/video/[^?#]+)|facebook\\.com(/watch|/[^?#]+/videos/[^?#]+|/reel/[^?#]+|/share/v/[^?#]+|/share/r/[^?#]+)|fb\\.watch(/[^?#]+)|imgur\\.com(/[^?#]+)|instagram\\.com(/p/[^?#]+|/reel/[^?#]+|/reels/[^?#]+|/tv/[^?#]+|/[^?#]+/p/[^?#]+|/[^?#]+/reel/[^?#]+)|kick\\.com(/[^?#]+/clips/[^?#]+)|kuaishou\\.com(/short-video/[^?#]+|/f/[^?#]+|/fw/photo/[^?#]+)|v\\.kuaishou\\.com(/[^?#]+)|live\\.kuaishou\\.com(/u/[^?#]+/[^?#]+)|kuaishou\\.cn(/short-video/[^?#]+)|gifshow\\.com(/fw/photo/[^?#]+)|chenzhongtech\\.com(/fw/photo/[^?#]+)|loom\\.com(/share/[^?#]+)|odysee\\.com(/[^?#]+)|framatube\\.org(/w/[^?#]+|/videos/watch/[^?#]+)|peertube\\.tv(/w/[^?#]+|/videos/watch/[^?#]+)|tilvids\\.com(/w/[^?#]+|/videos/watch/[^?#]+)|video\\.blender\\.org(/w/[^?#]+|/videos/watch/[^?#]+)|makertube\\.net(/w/[^?#]+|/videos/watch/[^?#]+)|diode\\.zone(/w/[^?#]+|/videos/watch/[^?#]+)|spectra\\.video(/w/[^?#]+|/videos/watch/[^?#]+)|tube\\.tchncs\\.de(/w/[^?#]+|/videos/watch/[^?#]+)|clip\\.place(/w/[^?#]+|/videos/watch/[^?#]+)|tubefree\\.org(/w/[^?#]+|/videos/watch/[^?#]+)|peertube\\.stream(/w/[^?#]+|/videos/watch/[^?#]+)|lostpod\\.space(/w/[^?#]+|/videos/watch/[^?#]+)|gnulinux\\.tube(/w/[^?#]+|/videos/watch/[^?#]+)|tube\\.p2p\\.legal(/w/[^?#]+|/videos/watch/[^?#]+)|video\\.tedomum\\.net(/w/[^?#]+|/videos/watch/[^?#]+)|videos\\.trom\\.tf(/w/[^?#]+|/videos/watch/[^?#]+)|video\\.ploud\\.fr(/w/[^?#]+|/videos/watch/[^?#]+)|urbanists\\.video(/w/[^?#]+|/videos/watch/[^?#]+)|video\\.infosec\\.exchange(/w/[^?#]+|/videos/watch/[^?#]+)|kolektiva\\.media(/w/[^?#]+|/videos/watch/[^?#]+)|pinterest\\.com(/pin/[^?#]+)|pinterest\\.co\\.uk(/pin/[^?#]+)|pinterest\\.de(/pin/[^?#]+)|pinterest\\.fr(/pin/[^?#]+)|pinterest\\.jp(/pin/[^?#]+)|pinterest\\.ca(/pin/[^?#]+)|pinterest\\.es(/pin/[^?#]+)|pinterest\\.it(/pin/[^?#]+)|pin\\.it(/[^?#]+)|reddit\\.com(/r/[^?#]+/comments/[^?#]+|/user/[^?#]+/comments/[^?#]+|/comments/[^?#]+|/r/[^?#]+/s/[^?#]+)|redd\\.it(/[^?#]+)|rumble\\.com(/v[^?#]+|/embed/[^?#]+)|streamable\\.com(/[^?#]+)|ted\\.com(/talks/[^?#]+)|threads\\.com(/@[^?#]+/post/[^?#]+)|threads\\.net(/@[^?#]+/post/[^?#]+)|tiktok\\.com(/@[^?#]+/video/[^?#]+|/t/[^?#]+)|vm\\.tiktok\\.com(/[^?#]+)|vt\\.tiktok\\.com(/[^?#]+)|m\\.tiktok\\.com(/v/[^?#]+)|tumblr\\.com(/post/[^?#]+|/[^?#]+/[^?#]+)|clips\\.twitch\\.tv(/[^?#]+)|twitch\\.tv(/[^?#]+/clip/[^?#]+)|m\\.twitch\\.tv(/clip/[^?#]+)|weibo\\.com(/tv/show/[^?#]+|/[^?#]+/[^?#]+)|video\\.weibo\\.com(/show)|m\\.weibo\\.cn(/detail/[^?#]+|/status/[^?#]+)|t\\.cn(/[^?#]+)|x\\.com(/[^?#]+/status/[^?#]+)|twitter\\.com(/[^?#]+/status/[^?#]+)|xiaohongshu\\.com(/explore/[^?#]+|/discovery/item/[^?#]+)|xhslink\\.com(/[^?#]+)|xhslink\\.cn(/[^?#]+)|youtube\\.com(/watch|/shorts/[^?#]+|/live/[^?#]+|/embed/[^?#]+)|youtu\\.be(/[^?#]+))'"
+      }
+    ],
+    "menus": {
+      "link": [
+        {
+          "command": "save-video",
+          "icon": "video"
+        },
+        {
+          "command": "save-audio",
+          "icon": "music"
+        },
+        {
+          "command": "save-text",
+          "icon": "file-text"
+        }
+      ]
+    },
     "webClip": {
       "script": "web-clip/openclipper.js",
       "sites": [
@@ -227,6 +269,31 @@
           ]
         },
         {
+          "id": "kick",
+          "name": {
+            "en": "Kick",
+            "zh-CN": "Kick",
+            "zh-TW": "Kick"
+          },
+          "hosts": [
+            "kick.com"
+          ]
+        },
+        {
+          "id": "kuaishou",
+          "name": {
+            "en": "Kuaishou",
+            "zh-CN": "快手",
+            "zh-TW": "快手"
+          },
+          "hosts": [
+            "kuaishou.com",
+            "kuaishou.cn",
+            "gifshow.com",
+            "chenzhongtech.com"
+          ]
+        },
+        {
           "id": "kuan",
           "name": {
             "en": "Coolapk",
@@ -282,6 +349,17 @@
           ],
           "patterns": [
             "/post/*"
+          ]
+        },
+        {
+          "id": "loom",
+          "name": {
+            "en": "Loom",
+            "zh-CN": "Loom",
+            "zh-TW": "Loom"
+          },
+          "hosts": [
+            "loom.com"
           ]
         },
         {
@@ -418,6 +496,17 @@
           ]
         },
         {
+          "id": "tiktok",
+          "name": {
+            "en": "TikTok",
+            "zh-CN": "TikTok",
+            "zh-TW": "TikTok"
+          },
+          "hosts": [
+            "tiktok.com"
+          ]
+        },
+        {
           "id": "toutiao",
           "name": {
             "en": "Toutiao",
@@ -428,6 +517,17 @@
             "toutiao.com",
             "toutiao.cn",
             "toutiaocdn.com"
+          ]
+        },
+        {
+          "id": "twitch",
+          "name": {
+            "en": "Twitch",
+            "zh-CN": "Twitch",
+            "zh-TW": "Twitch"
+          },
+          "hosts": [
+            "twitch.tv"
           ]
         },
         {
@@ -503,7 +603,8 @@
           },
           "hosts": [
             "xiaohongshu.com",
-            "xhslink.com"
+            "xhslink.com",
+            "xhslink.cn"
           ]
         },
         {
@@ -518,6 +619,18 @@
           ],
           "patterns": [
             "/*/*"
+          ]
+        },
+        {
+          "id": "youtube",
+          "name": {
+            "en": "YouTube",
+            "zh-CN": "YouTube",
+            "zh-TW": "YouTube"
+          },
+          "hosts": [
+            "youtube.com",
+            "youtu.be"
           ]
         },
         {

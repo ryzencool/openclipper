@@ -1,7 +1,7 @@
 {
   "name": "openclipper",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Web-clip site readers for atomd, one small folder per site.",
   "license": "MIT",
   "type": "module",

@@ -1,10 +1,37 @@
 {
   "name": "OpenClipper",
   "id": "dev.atomd.plugin.openclipper",
-  "version": "1.0.0",
-  "build": 1000000,
+  "version": "1.1.0",
+  "build": 1001000,
   "entry": "App.tsx",
   "capabilities": {
-    "host": []
+    "fs": {
+      "read": [
+        "${dataDir}"
+      ],
+      "write": [
+        "${dataDir}"
+      ]
+    },
+    "host": [
+      "atomd.commands.run",
+      "atomd.data.cancelDownload",
+      "atomd.data.download",
+      "atomd.dialog.confirm",
+      "atomd.media.write",
+      "atomd.statusBar.set",
+      "atomd.toast.show",
+      "atomd.vault.attach",
+      "atomd.vault.edit",
+      "atomd.vault.read",
+      "atomd.voice.listModels",
+      "atomd.voice.transcribe",
+      "atomd.web.render"
+    ],
+    "network": {
+      "hosts": [
+        "*"
+      ]
+    }
   }
 }
