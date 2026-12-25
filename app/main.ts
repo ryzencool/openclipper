@@ -22,7 +22,8 @@ export function start(sources: Source[]) {
     locale = app.locale
   })
   const t = (word: Word, values?: Record<string, string | number>) => say(locale, word, values)
-  const toast = (message: string) => host.post('atomd.toast.show', { message })
+
+  const refused = (reason: Word) => new Refused(reason, t(reason))
 
   // ---- One after another --------------------------------------------------------
 
@@ -32,27 +33,47 @@ export function start(sources: Source[]) {
   host.on<{ id: string; context?: { path?: string; link?: { url: string } } }>('atomd.commands.invoked', ({ id, context }) => {
     const kind = KINDS[id]
     if (!kind || !context?.link || !context.path) return
-    waiting.push({ kind, url: context.link.url, path: context.path })
-    if (running) draw()
-    else void work()
+    add({ kind, url: context.link.url, path: context.path })
   })
   host.on('atomd.statusBar.pressed', () => void askToStop())
 
+  function add(job: Job) {
+    waiting.push(job)
+    if (running) draw()
+    else void work()
+  }
+
   async function work() {
     for (let job = waiting.shift(); job; job = waiting.shift()) {
+      current = job.path
       const { signal } = (running = new AbortController())
       try {
         shown = t('finding')
         draw()
-        toast(t('saved', { title: await save(job, signal) }))
+        host.post('atomd.toast.show', { message: t('saved', { title: await save(job, signal) }), path: job.path })
       } catch (error) {
-        // Stopped here, or from the phone's own notification.
-        if (!signal.aborted && !messageOf(error).includes('ERR_CANCELLED')) toast(error instanceof Refused ? error.message : t('failed', { why: messageOf(error) }))
+        // Stopped here, or from atomd's own ring or the phone's notification.
+        if (!signal.aborted && !messageOf(error).includes('ERR_CANCELLED')) void failed(job, error)
       }
     }
     running = null
     drawn = ''
     host.post('atomd.statusBar.set', { text: null })
+  }
+
+  /** Says why, with what can be done about it. */
+  async function failed(job: Job, error: unknown) {
+    const { path } = job
+    if (error instanceof Refused && error.reason !== 'noModel' && error.reason !== 'blocked') {
+      host.post('atomd.toast.show', { message: error.message, path })
+      return
+    }
+    const settings = error instanceof Refused && error.reason === 'noModel'
+    const message = error instanceof Refused ? error.message : t('failed', { why: messageOf(error).replace(/^(Error: )?ERR_\w+: /, '') })
+    const pressed = await host.call<boolean>('atomd.toast.show', { message, path, action: t(settings ? 'settings' : 'retry') }, { timeout: 0 })
+    if (!pressed) return
+    if (settings) await host.call('atomd.commands.run', { id: 'atomd:settings' })
+    else add(job)
   }
 
   async function askToStop() {
@@ -61,13 +82,14 @@ export function start(sources: Source[]) {
     if (asked === running) asked.abort()
   }
 
+  let current = ''
   let shown = ''
   let drawn = ''
   function draw() {
     const text = waiting.length ? t('more', { progress: shown, count: waiting.length }) : shown
-    if (text === drawn) return
-    drawn = text
-    host.post('atomd.statusBar.set', { text, tooltip: t('stop'), icon: 'download' })
+    if (text + current === drawn) return
+    drawn = text + current
+    host.post('atomd.statusBar.set', { text, tooltip: t('stop'), icon: 'download', path: current })
   }
 
   // ---- A link's file into its note ------------------------------------------------
@@ -76,20 +98,22 @@ export function start(sources: Source[]) {
   async function save({ kind, url: written, path }: Job, signal: AbortSignal): Promise<string> {
     const url = written.replace(/^http:/i, 'https:')
     const source = sources.find(({ media }) => onMedia(media, url))
-    if (!source) throw new Refused(t('none'))
+    if (!source) throw refused('none')
     // Said before anything is downloaded.
     const canHear = kind !== 'speech' || (await host.call<{ stt: boolean }[]>('atomd.voice.listModels')).some(({ stt }) => stt)
     const found = await source.find({ url, kind, fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) }) })
-    if ('reason' in found) throw new Refused(t(found.reason))
+    if ('reason' in found) throw refused(found.reason)
     signal.throwIfAborted()
     if (found.subtitles) {
       await write(path, (text) => placeWords(text, written, spoken(found.subtitles!)))
       return found.title
     }
-    if (!canHear) throw new Refused(t('noModel'))
+    if (!canHear) throw refused('noModel')
 
     const work = `${Date.now()}.mp4`
     const sound = work.replace('.mp4', '.m4a')
+    const picture = work.replace('.mp4', '.jpg')
+    const whole = work.replace('.mp4', '-1.mp4')
     try {
       await download(found, work, signal)
       if (kind !== 'video') await host.call('atomd.media.write', { to: sound, tracks: [{ from: work, kind: 'audio' }] }, { timeout: 0 })
@@ -101,18 +125,34 @@ export function start(sources: Source[]) {
         await write(path, (text) => placeWords(text, written, words))
         return found.title
       }
-      const from = kind === 'audio' ? sound : work
+      const covered = kind === 'video' && (await cover(found, work, picture, whole))
+      signal.throwIfAborted()
+      const from = kind === 'audio' ? sound : covered ? whole : work
       const { link } = await host.call<{ link: string }>('atomd.vault.attach', { to: path, name: fileName(found.title) + from.slice(-4), from }, { timeout: 0 })
-      await write(path, (text) => place(text, written, `![](${link})`))
+      await write(path, (text) => place(text, written, `![](${link})`, covered))
     } finally {
-      await Promise.all([work, sound].map((file) => unlink(file).catch(() => {})))
+      await Promise.all([work, sound, picture, whole].map((file) => unlink(file).catch(() => {})))
     }
     return found.title
   }
 
+  /** `from` as `to`, with the site's picture as its cover; whether it could be. */
+  async function cover({ cover, headers }: Media, from: string, picture: string, to: string): Promise<boolean> {
+    if (!cover) return false
+    try {
+      await host.call('atomd.data.download', { url: cover, to: picture, headers }, { timeout: 30_000 })
+      await host.call('atomd.media.write', { to, tracks: [{ from, kind: 'video' }, { from, kind: 'audio' }], cover: picture }, { timeout: 0 })
+      return true
+    } catch (error) {
+      // Stopped meanwhile. Else the video is as good without it (or has no sound).
+      if (messageOf(error).includes('ERR_CANCELLED')) throw error
+      return false
+    }
+  }
+
   function spoken(lines: Line[]): string {
     const words = paragraphs(lines)
-    if (!words) throw new Refused(t('silent'))
+    if (!words) throw refused('silent')
     return words
   }
 
@@ -165,12 +205,18 @@ export function start(sources: Source[]) {
 
   // What a download left when atomd was closed on it.
   void readdir('.')
-    .then((names) => Promise.all(names.filter((name) => /^\d+\.(mp4|m4a)(\.part)?$/.test(name)).map((name) => unlink(name))))
+    .then((names) => Promise.all(names.filter((name) => /^\d+(-1)?\.(mp4|m4a|jpg)(\.part)?$/.test(name)).map((name) => unlink(name))))
     .catch(() => {})
 }
 
 /** Why there is nothing to save, as the user reads it. */
-class Refused extends Error {}
+class Refused extends Error {
+  readonly reason: Word
+  constructor(reason: Word, message: string) {
+    super(message)
+    this.reason = reason
+  }
+}
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)

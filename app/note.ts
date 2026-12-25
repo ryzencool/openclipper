@@ -1,10 +1,15 @@
 // Where in a note the saved file goes.
 
+/** A line that is a picture and nothing else. */
+const PICTURE = /^!\[[^\]]*\]\([^)]*\)\s*$/
+
 /**
  * `text` with `embed` (`![](…)`) as a paragraph of its own: after the paragraph
- * with `url`, else first in the note, under its properties.
+ * with `url`, else first in the note, under its properties. A page's own note
+ * starts with the video's picture, which `covered`, one with that cover, takes
+ * the place of.
  */
-export function place(text: string, url: string, embed: string): string {
+export function place(text: string, url: string, embed: string, covered = false): string {
   const eol = text.includes('\r\n') ? '\r\n' : '\n'
   const lines = text.split(/\r?\n/)
   const body = bodyStart(lines)
@@ -13,6 +18,10 @@ export function place(text: string, url: string, embed: string): string {
     const before = lines.slice(0, body)
     const after = lines.slice(body)
     while (after[0]?.trim() === '') after.shift()
+    if (covered && PICTURE.test(after[0] ?? '')) {
+      after.shift()
+      while (after[0]?.trim() === '') after.shift()
+    }
     return [...before, ...(before.length ? [''] : []), embed, '', ...after].join(eol)
   }
   const after = lines.slice(at + 1)

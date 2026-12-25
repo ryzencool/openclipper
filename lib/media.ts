@@ -31,6 +31,8 @@ export type Media = {
   urls: string[]
   /** What the server wants to be asked with (`Referer`, `User-Agent`). */
   headers?: Record<string, string>
+  /** Its picture, a JPEG or a PNG: a video's file gets it as its cover. Asked for with `headers` too. */
+  cover?: string
   /** For `speech`: the subtitles, when the site gives them to any visitor. Then nothing is downloaded. */
   subtitles?: Line[]
 }

@@ -13,6 +13,7 @@ const HEADERS = {
 type View = {
   bvid: string
   title: string
+  pic?: string
   pages?: { cid: number; part?: string }[]
   /** Where the video really is, when it is an episode (番剧, 电影, 课程). */
   redirect_url?: string
@@ -58,7 +59,7 @@ export default {
     // More than one piece: an old upload cut into parts. None seen so far.
     if (whole.durl?.length !== 1) return { reason: 'unreadable' }
     const [file] = whole.durl
-    return found([file.url, ...(file.backup_url ?? [])])
+    return { ...found([file.url, ...(file.backup_url ?? [])]), cover: coverOf(view) }
   },
 } satisfies MediaSite
 
@@ -83,6 +84,11 @@ async function subtitlesOf(fetch: MediaContext['fetch'], bvid: string, cid: numb
   if (!url) return []
   const { body } = (await (await fetch(new URL(url, 'https://api.bilibili.com').href, { headers: HEADERS })).json()) as { body?: { from: number; to: number; content: string }[] }
   return (body ?? []).map(({ from, to, content }) => ({ from, to, text: content }))
+}
+
+/** The picture, no larger than a screen is wide (the servers resize what has `@…` after it). */
+function coverOf({ pic }: View): string | undefined {
+  return pic ? `${pic.replace(/^http:/, 'https:')}@1280w.jpg` : undefined
 }
 
 function titleOf(view: View, part: string | undefined, number: number): string {

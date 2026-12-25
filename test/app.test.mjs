@@ -12,13 +12,13 @@ const run = new Function('host', 'fetch', 'readdir', 'unlink', CODE)
 
 const LINK = 'https://www.bilibili.com/video/BV1000000001?p=2'
 const NOTE = `Watch [this](${LINK}) tonight.\n\nAnd write.\n`
-const VIEW = { bvid: 'BV1000000001', title: 'A: talk', pages: [{ cid: 11, part: 'Opening' }, { cid: 22, part: 'Middle' }] }
+const VIEW = { bvid: 'BV1000000001', title: 'A: talk', pic: 'http://i0.example/a.jpg', pages: [{ cid: 11, part: 'Opening' }, { cid: 22, part: 'Middle' }] }
 const DASH = { dash: { audio: [{ baseUrl: 'https://cdn.example/low', bandwidth: 1, codecs: 'mp4a.40.2' }, { baseUrl: 'https://cdn.example/high', backupUrl: ['https://spare.example/high'], bandwidth: 2, codecs: 'mp4a.40.2' }, { baseUrl: 'https://cdn.example/other', bandwidth: 3, codecs: 'ec-3' }] } }
 const WHOLE = { durl: [{ url: 'https://cdn.example/whole.mp4', backup_url: null }] }
 
 function atomd({ view = { code: 0, data: VIEW }, notes = { 'Notes/A.md': NOTE }, handlers = {}, redirect, subtitles = [] } = {}) {
   const listeners = new Map()
-  const app = { asked: [], calls: [], toasts: [], status: [], removed: [], notes }
+  const app = { asked: [], calls: [], toasts: [], about: [], status: [], removed: [], notes }
   const emit = (name, data) => listeners.get(name)?.forEach((listener) => listener(data))
   const answers = {
     'atomd.data.download': ({ to }) => {
@@ -28,6 +28,9 @@ function atomd({ view = { code: 0, data: VIEW }, notes = { 'Notes/A.md': NOTE },
     'atomd.data.cancelDownload': () => null,
     'atomd.dialog.confirm': () => true,
     'atomd.media.write': ({ to }) => ({ path: to, size: 10 }),
+    'atomd.commands.run': () => true,
+    // A message with a way on: not taken, unless the test says so.
+    'atomd.toast.show': ({ message }, { toasts }) => void toasts.push(message) ?? false,
     'atomd.voice.listModels': () => [{ id: 'system/default', stt: false }, { id: 'mine/whisper', stt: true }],
     'atomd.voice.transcribe': () => ({ text: 'Hello. Bye.', segments: [{ startMs: 0, endMs: 900, text: 'Hello.' }, { startMs: 1000, endMs: 1900, text: 'Bye.' }] }),
     'atomd.vault.attach': ({ to, name }) => ({ link: `${to.split('/').at(-1).replace('.md', '')}.assets/${name}` }),
@@ -51,7 +54,7 @@ function atomd({ view = { code: 0, data: VIEW }, notes = { 'Notes/A.md': NOTE },
       return answers[name](data, app)
     },
     post(name, data) {
-      if (name === 'atomd.toast.show') app.toasts.push(data.message)
+      if (name === 'atomd.toast.show') app.toasts.push(data.message), app.about.push(data.path)
       else if (name === 'atomd.statusBar.set') app.status.push(data.text)
       else assert.fail(name)
     },
@@ -86,11 +89,17 @@ describe('saving from a link', () => {
     await app.done()
     assert.deepEqual(app.toasts, ['Saved “A: talk P2 Middle”'])
     assert.equal(app.notes['Notes/A.md'], `Watch [this](${LINK}) tonight.\n\n![](A.assets/A talk P2 Middle.mp4)\n\nAnd write.\n`)
-    const [download] = app.of('atomd.data.download')
+    // Which note it is about is said all along.
+    assert.deepEqual(app.about, ['Notes/A.md'])
+    const [download, picture] = app.of('atomd.data.download')
     assert.equal(download.url, 'https://cdn.example/whole.mp4')
     assert.equal(download.headers.Referer, 'https://www.bilibili.com/')
     assert.match(app.asked[1].url, /bvid=BV1000000001&cid=22&/)
-    assert.deepEqual(app.of('atomd.media.write'), [])
+    // With the site's picture as its cover.
+    assert.equal(picture.url, 'https://i0.example/a.jpg@1280w.jpg')
+    const [covered] = app.of('atomd.media.write')
+    assert.deepEqual([covered.cover, covered.tracks.map(({ from, kind }) => [from, kind])], [picture.to, [[download.to, 'video'], [download.to, 'audio']]])
+    assert.equal(app.of('atomd.vault.attach')[0].from, covered.to)
     assert.deepEqual(app.status, ['Finding the video…', 'Downloading 50%', null])
     // What it downloaded, and what an earlier run left; nothing else.
     assert.ok(app.removed.includes(download.to) && app.removed.includes('1700000000000.mp4.part') && !app.removed.includes('keep.json'))
@@ -138,8 +147,52 @@ describe('saving from a link', () => {
     const app = atomd({ handlers: { 'atomd.voice.listModels': () => [{ id: 'system/default', stt: false }] } })
     app.press('save-text')
     await app.done()
-    assert.deepEqual(app.toasts, ['To save it as text, set up a speech to text model in Settings → Voice'])
+    assert.deepEqual(app.toasts, ['Saving as text needs a speech to text model'])
+    assert.deepEqual(app.of('atomd.commands.run'), [])
     assert.deepEqual(app.of('atomd.data.download'), [])
+  })
+
+  it('leads to the settings for the model', async () => {
+    const app = atomd({ handlers: { 'atomd.voice.listModels': () => [], 'atomd.toast.show': ({ action }) => action === 'Settings' } })
+    app.press('save-text')
+    await app.done()
+    assert.deepEqual(app.of('atomd.commands.run'), [{ id: 'atomd:settings' }])
+  })
+
+  it('tries again when asked', async () => {
+    let failed = false
+    const app = atomd({
+      handlers: {
+        'atomd.data.download': ({ to }) => {
+          if (!failed) throw ((failed = true), new Error('ERR_NETWORK: offline'))
+          return { path: to }
+        },
+        'atomd.toast.show': ({ message, path, action }) => {
+          // Not atomd's code for it.
+          assert.deepEqual([message, path], ['Couldn’t save it: offline', 'Notes/A.md'])
+          return action === 'Try again'
+        },
+      },
+    })
+    app.press('save-video')
+    await app.done()
+    while (!app.toasts.length) await new Promise((resolve) => setTimeout(resolve, 2))
+    assert.deepEqual(app.toasts, ['Saved “A: talk P2 Middle”'])
+  })
+
+  it('keeps the video when its picture can’t be had', async () => {
+    const app = atomd({
+      handlers: {
+        'atomd.data.download': ({ url, to }) => {
+          if (url.includes('.jpg')) throw new Error('HTTP 404')
+          return { path: to }
+        },
+      },
+    })
+    app.press('save-video')
+    await app.done()
+    assert.deepEqual([app.toasts, app.of('atomd.media.write')], [['Saved “A: talk P2 Middle”'], []])
+    assert.equal(app.of('atomd.vault.attach')[0].from, app.of('atomd.data.download')[0].to)
   })
 
   it('leaves the note alone when nothing is said', async () => {
@@ -176,7 +229,7 @@ describe('saving from a link', () => {
       app.press('save-video', link)
       await app.done()
       assert.deepEqual(app.toasts, [why])
-      assert.deepEqual(app.calls, [])
+      assert.deepEqual(app.calls.filter(([name]) => name !== 'atomd.toast.show'), [])
       assert.equal(app.notes['Notes/A.md'], NOTE)
     })
   }
@@ -232,6 +285,14 @@ describe('where the file goes in a note', () => {
     ['first, when only the properties have the link', '---\nsource: https://v/1\n---\n\nText\n', '---\nsource: https://v/1\n---\n\n![](a.mp4)\n\nText\n'],
     ['with the line ends of the note', 'https://v/1\r\n\r\nB\r\n', 'https://v/1\r\n\r\n![](a.mp4)\r\n\r\nB\r\n'],
   ]) it(what, () => assert.equal(place(text, 'https://v/1', embed), wanted))
+})
+
+it('a video with the cover takes the place of the page’s picture', () => {
+  const page = '---\nsource: https://v/1\n---\n\n![](A.assets/a.jpg)\n\nText\n\n![](b.jpg)\n'
+  assert.equal(place(page, 'https://v/1', '![](a.mp4)', true), '---\nsource: https://v/1\n---\n\n![](a.mp4)\n\nText\n\n![](b.jpg)\n')
+  assert.match(place(page, 'https://v/1', '![](a.mp4)'), /a\.mp4\)\n\n!\[\]\(A\.assets/)
+  // A picture in a line of text is the user's.
+  assert.match(place('![](a.jpg) mine\n', 'https://v/1', '![](a.mp4)', true), /mine/)
 })
 
 describe('what was said, as text', () => {

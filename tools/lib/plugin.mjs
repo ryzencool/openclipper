@@ -20,7 +20,7 @@ export const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8
 const GRANTS = {
   fs: { read: ['${dataDir}'], write: ['${dataDir}'] },
   host: [
-    'atomd.data.cancelDownload', 'atomd.data.download', 'atomd.dialog.confirm', 'atomd.media.write', 'atomd.statusBar.set',
+    'atomd.commands.run', 'atomd.data.cancelDownload', 'atomd.data.download', 'atomd.dialog.confirm', 'atomd.media.write', 'atomd.statusBar.set',
     'atomd.toast.show', 'atomd.vault.attach', 'atomd.vault.edit', 'atomd.vault.read',
     'atomd.voice.listModels', 'atomd.voice.transcribe',
   ],
