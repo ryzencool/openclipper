@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Reddit", "zh-CN": "Reddit", "zh-TW": "Reddit" },
+  "hosts": ["reddit.com", "redd.it"],
+  "media": ["reddit.com/r/*/comments/*", "reddit.com/user/*/comments/*", "reddit.com/comments/*", "reddit.com/r/*/s/*", "redd.it/*"],
+  "links": [
+    "https://www.reddit.com/r/aww/comments/90bu6w/heat_index_was_110_degrees_so_we_offered_him_a/"
+  ]
+}

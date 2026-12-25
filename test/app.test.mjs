@@ -781,6 +781,156 @@ describe('Twitch', () => {
   })
 })
 
+describe('sites with only their videos', () => {
+  const PLAYLIST = '#EXTM3U\n#EXTINF:4,\n0.ts\n#EXT-X-ENDLIST'
+  const status = (code) => new Response('', { status: code })
+  /** What each address answers: the first whose beginning fits. */
+  const web = (answers) => (url) => {
+    const found = Object.entries(answers).find(([start]) => url.startsWith(start))?.[1]
+    return found instanceof Response ? found.clone() : typeof found === 'string' ? new Response(found) : found && Response.json(found)
+  }
+  const files = (app) => app.of('atomd.data.download').map(({ url, parts }) => url ?? parts.map(({ url }) => url).join(' '))
+  const saves = async (link, answers, wanted, command = 'save-video', more) => assert.deepEqual(files(await press(command, link, web(answers), more)), wanted)
+  const says = async (link, answers, wanted, command = 'save-video', more) => assert.equal((await press(command, link, web(answers), more)).toasts[0], wanted)
+  const GONE = 'The video was taken down'
+  const NONE = 'There is no video behind this link'
+  const LOGIN = 'This video can only be watched signed in'
+  const CLOSED = 'Its author turned off downloads'
+
+  it('Facebook', async () => {
+    const link = 'https://www.facebook.com/example/videos/123/'
+    const video = (id, files) => JSON.stringify({ videoDeliveryLegacyFields: { ...files, id } })
+    const page = (videos, title = 'A') => `<title>${title}</title><meta property="og:description" content="Caf&#xe9; &amp; tea&#10;More" /><meta property="og:image" content="https://cdn.example/a.jpg?x=1&amp;y=2" /><script type="application/json" data-sjs>${videos.join('')}</script>`
+    const both = { browser_native_hd_url: 'https://cdn.example/hd.mp4', browser_native_sd_url: 'https://cdn.example/sd.mp4' }
+    const answers = { 'https://www.facebook.com/': page([video('999', { browser_native_hd_url: 'https://cdn.example/other.mp4' }), video('123', both)]) }
+    for (const url of [link, 'https://m.facebook.com/watch/?v=123', 'https://www.facebook.com/reel/123', 'https://www.facebook.com/example/videos/a-talk/123/']) await saves(url, answers, ['https://cdn.example/hd.mp4', 'https://cdn.example/a.jpg?x=1&y=2'])
+    await saves(link, answers, ['https://cdn.example/sd.mp4'], 'save-audio')
+    const reel = await press('save-video', 'https://www.facebook.com/reel/123', web({ 'https://www.facebook.com/': page([video('123', both)], 'Facebook') }))
+    assert.equal(reel.toasts.at(-1), 'Saved “Café & tea”')
+    await says(link, { 'https://www.facebook.com/': page([video('999', both)]) }, LOGIN)
+    await says('https://www.facebook.com/share/v/ExAmPlE/', answers, NONE)
+  })
+
+  it('Streamable', async () => {
+    const link = 'https://streamable.com/abc123'
+    const api = 'https://api.streamable.com/videos/abc123'
+    await saves(link, { [api]: { title: 'A', files: { mp4: { url: 'https:https://cdn.example/a.mp4?s=1', width: 1280, height: 720 }, 'mp4-mobile': { url: '//cdn.example/b.mp4?s=1', width: 640, height: 360 }, original: {} } } }, ['https://cdn.example/a.mp4?s=1'])
+    await says(link, { [api]: status(404) }, GONE)
+  })
+
+  it('Imgur', async () => {
+    const api = 'https://api.imgur.com/post/v1'
+    const video = (id, has_sound) => ({ id, type: 'video', ext: 'mp4', metadata: { has_sound } })
+    const answers = { [`${api}/albums/ExAmPlE`]: { title: 'A', media: [video('aaaaaaa', true), { id: 'ccccccc', type: 'image', ext: 'jpeg' }, video('bbbbbbb', false)] }, [api]: status(404) }
+    for (const path of ['a/ExAmPlE', 'gallery/some-words-ExAmPlE', 'ExAmPlE']) await saves(`https://imgur.com/${path}`, answers, ['https://i.imgur.com/aaaaaaa.mp4', 'https://i.imgur.com/aaaaaaah.jpg', 'https://i.imgur.com/bbbbbbb.mp4', 'https://i.imgur.com/bbbbbbbh.jpg'])
+    await saves('https://imgur.com/a/ExAmPlE', answers, ['https://i.imgur.com/aaaaaaa.mp4'], 'save-audio')
+    await says('https://imgur.com/a/zzzzzzz', answers, GONE)
+    await says('https://imgur.com/a/ExAmPlE', { [api]: { media: [{ id: 'ccccccc', type: 'image', ext: 'jpeg' }] } }, NONE)
+  })
+
+  it('TED', async () => {
+    const link = 'https://www.ted.com/talks/a_talk?language=en'
+    const page = (more) => `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { videoData: { title: 'A talk', presenterDisplayName: 'Robin Miller', audioInternalLanguageCode: 'en', videoPlayerData: { resources: { hls: { stream: 'https://hls.example/a.m3u8' }, h264: [{ file: 'https://cdn.example/a.mp4' }] } } }, ...more } } })}</script>`
+    const words = (language) => ({ transcriptData: { translation: { language: { internalLanguageCode: language }, paragraphs: [{ cues: [{ text: 'Good\nmorning.', time: 1000 }, { text: 'Bye.', time: 2000 }] }] } } })
+    await saves(link, { 'https://www.ted.com/talks/a_talk': page(), 'https://hls.example/': PLAYLIST }, ['https://hls.example/0.ts'])
+    await saves(link, { 'https://www.ted.com/talks/a_talk': page(), 'https://hls.example/': status(404) }, ['https://cdn.example/a.mp4'])
+    const said = await press('save-text', link, web({ 'https://www.ted.com/': page(words('en')) }))
+    assert.equal(said.notes['Notes/A.md'], `[this](${link})\n\nGood morning. Bye.\n`)
+    // A translation isn't what is said.
+    await saves(link, { 'https://www.ted.com/': page(words('de')), 'https://hls.example/': PLAYLIST }, ['https://hls.example/0.ts'], 'save-text')
+    await says(link, { 'https://www.ted.com/': status(404) }, GONE)
+  })
+
+  it('PeerTube', async () => {
+    const link = 'https://framatube.org/w/ExAmPlE123'
+    const api = 'https://framatube.org/api/v1/videos/ExAmPlE123'
+    const file = (id, more) => ({ resolution: { id }, size: id, fileUrl: `https://cdn.example/${id}.mp4`, ...more })
+    const video = (files, more) => ({ [`${api}/captions`]: { data: [{ language: { id: 'de' }, captionPath: '/de.vtt' }, { language: { id: 'en' }, captionPath: '/en.vtt' }] }, 'https://framatube.org/en.vtt': 'WEBVTT\n\n00:01.000 --> 00:02.000\nHello.\n', [api]: { name: 'A', previewPath: '/a.jpg', language: { id: 'en' }, files: [], streamingPlaylists: [{ files }], ...more } })
+    await saves(link, video([file(720), file(1080), file(240)]), ['https://cdn.example/1080.mp4', 'https://framatube.org/a.jpg'])
+    const apart = [file(1080, { hasAudio: false }), file(0, { hasVideo: false, hasAudio: true })]
+    await saves(link, video(apart), ['https://cdn.example/1080.mp4', 'https://cdn.example/0.mp4', 'https://framatube.org/a.jpg'])
+    await saves(link, video(apart), ['https://cdn.example/0.mp4'], 'save-audio')
+    assert.equal((await press('save-text', link, web(video([file(720)])))).notes['Notes/A.md'], `[this](${link})\n\nHello.\n`)
+    await says(link, video([file(720, { hasAudio: false })]), 'This video has no sound', 'save-audio')
+    await says(link, video([file(720)], { downloadEnabled: false }), CLOSED)
+    await says(link, { [api]: status(403) }, LOGIN)
+  })
+
+  it('Odysee', async () => {
+    const link = 'https://odysee.com/@Example:8/a-talk:e'
+    const uri = 'lbry://@Example#8/a-talk#e'
+    const value = { title: 'A talk', stream_type: 'video', source: { sd_hash: 'abcdef', media_type: 'video/mp4' }, thumbnail: { url: 'https://pic.example/a.webp' } }
+    const api = 'https://api.na-backend.odysee.com/api/v1/proxy?m='
+    const answers = (claim, playlist = PLAYLIST) => ({ [`${api}resolve`]: { result: { [uri]: claim } }, [`${api}get`]: { result: { streaming_url: 'https://player.example/v6/streams/1/abc.mp4' } }, 'https://player.example/v6/streams/1/abcdef/master.m3u8': playlist })
+    await saves(link, answers({ value }), ['https://player.example/v6/streams/1/abcdef/0.ts'])
+    await saves(link, answers({ value }, status(404)), ['https://player.example/v6/streams/1/abc.mp4'])
+    await says(link, answers({ error: { name: 'NOT_FOUND' } }), GONE)
+    await says(link, answers({ value: { ...value, stream_type: 'document' } }), NONE)
+    for (const more of [{ fee: { amount: '1' } }, { tags: ['c:members-only'] }]) await says(link, answers({ value: { ...value, ...more } }), 'A paid video or an episode can’t be saved')
+  })
+
+  it('Rumble', async () => {
+    const link = 'https://rumble.com/v1abcd-a-talk.html?e9s=1'
+    const oembed = 'https://rumble.com/api/Media/oembed.json?url=https%3A%2F%2Frumble.com%2Fv1abcd-a-talk.html'
+    const page = (ua) => `<script>x({"title":"No","u":{},"ua":${JSON.stringify(ua)},"i":"https:\\/\\/pic.example\\/a.jpg","title":"A \\"talk\\"","live":0})</script>`
+    const answers = (ua) => ({ [oembed]: { html: '<iframe src="https://rumble.com/embed/v9xyz/">' }, 'https://rumble.com/embed/v9xyz/': page(ua), 'https://hls.example/': PLAYLIST })
+    const mp4 = Object.fromEntries([360, 720].map((height) => [height, { url: `https://cdn.example/${height}.mp4`, meta: { size: height } }]))
+    await saves(link, answers({ mp4 }), ['https://cdn.example/720.mp4', 'https://pic.example/a.jpg'])
+    assert.deepEqual(names(await press('save-video', link, web(answers({ mp4 })))), ['A talk.mp4'])
+    await saves(link, answers({ hls: { auto: { url: 'https://hls.example/a.m3u8' } } }), ['https://hls.example/0.ts', 'https://pic.example/a.jpg'])
+    await says(link, { [oembed]: status(404) }, GONE)
+  })
+
+  it('Pinterest', async () => {
+    const api = 'https://www.pinterest.com/resource/PinResource/get/?data=%7B%22options%22%3A%7B%22id%22%3A%22123%22'
+    const list = (name) => ({ video_list: { V_HLSV4: { url: `https://cdn.example/${name}.m3u8`, height: 9 }, V_720P: { url: `https://cdn.example/${name}.mp4`, height: 1280, thumbnail: `https://pic.example/${name}.jpg` } } })
+    const pin = (data) => ({ [api]: { resource_response: { data } }, 'https://pin.it/ExAmPlE': new Response(null, { status: 308, headers: { location: 'https://www.pinterest.com/pin/123/sent/' } }) })
+    for (const link of ['https://www.pinterest.com/pin/some-words--123/', 'https://pin.it/ExAmPlE']) await saves(link, pin({ videos: list('a') }), ['https://cdn.example/a.mp4'])
+    await saves('https://www.pinterest.com/pin/123/', pin({ story_pin_data: { pages: [{ blocks: [{ video: list('a') }] }, { blocks: [{ text: 'x' }, { video: list('b') }] }] } }), ['https://cdn.example/a.mp4', 'https://cdn.example/b.mp4'])
+    await says('https://www.pinterest.com/pin/123/', pin({ videos: null }), NONE)
+    await says('https://www.pinterest.com/pin/123/', { [api]: status(404) }, GONE)
+  })
+
+  it('Reddit', async () => {
+    const link = 'https://www.reddit.com/r/example/comments/abc123/a_talk/'
+    const escaped = (value) => JSON.stringify(value).replaceAll('"', '&quot;')
+    const packaged = { playbackMp4s: { permutations: [480, 1080].map((width) => ({ source: { url: `https://cdn.example/${width}.mp4?a=1&b=2`, bitrateBps: width, dimensions: { width, height: width * 2 } } })) } }
+    const page = (attributes) => ({ 'https://embed.reddit.com/r/example/comments/abc123/': `<h1 class="x">A &quot;talk&quot;</h1><shreddit-player src="https://hls.example/a.m3u8?f=1&amp;v=1" poster="https://pic.example/a.png" ${attributes}></shreddit-player>`, 'https://hls.example/': PLAYLIST })
+    const whole = page(`packaged-media-json="${escaped(packaged).replaceAll('&b', '&amp;b')}"`)
+    await saves(link, whole, ['https://cdn.example/1080.mp4?a=1&b=2', 'https://pic.example/a.png'])
+    await saves(link, page(''), ['https://hls.example/0.ts', 'https://pic.example/a.png'])
+    await saves(link, whole, ['https://hls.example/0.ts'], 'save-audio')
+    await saves('https://v.redd.it/abc', { 'https://v.redd.it/abc/HLSPlaylist.m3u8': PLAYLIST }, ['https://v.redd.it/abc/0.ts'])
+    await says(link, { 'https://embed.reddit.com/': '<h1>Words</h1>' }, NONE)
+    // What its app shares.
+    const drawn = (url) => ({ handlers: { 'atomd.web.render': () => ({ html: '', url }) } })
+    await saves('https://www.reddit.com/r/example/s/ExAmPlE', whole, ['https://cdn.example/1080.mp4?a=1&b=2', 'https://pic.example/a.png'], 'save-video', drawn(`${link}?share_id=1`))
+    await says('https://www.reddit.com/r/example/s/ExAmPlE', {}, 'The site refused; try again later', 'save-video', drawn('https://www.reddit.com/r/example/s/ExAmPlE'))
+  })
+
+  it('Tumblr', async () => {
+    const answers = (post) => ({ 'https://example.tumblr.com/api/read/json?id=123': `var tumblr_api_read = ${JSON.stringify({ posts: [{ id: '123', slug: 'a-talk', ...post }] })};\n` })
+    const player = '<video data-crt-options=\'{"hdUrl":"https:\\/\\/va.media.tumblr.com\\/tumblr_a_720.mp4"}\'><source src="https://va.media.tumblr.com/tumblr_a_480.mp4"></video>'
+    for (const link of ['https://example.tumblr.com/post/123/a-talk', 'https://www.tumblr.com/example/123/a-talk']) await saves(link, answers({ 'video-player': player }), ['https://va.media.tumblr.com/tumblr_a_720.mp4'])
+    await saves('https://www.tumblr.com/example/123', answers({ 'regular-body': '<video src="https://va.media.tumblr.com/1/2/a.mp4"></video><video src="https://va.media.tumblr.com/1/2/b.mp4"></video>' }), ['https://va.media.tumblr.com/1/2/a.mp4', 'https://va.media.tumblr.com/1/2/b.mp4'])
+    await says('https://www.tumblr.com/example/123', answers({ 'regular-body': 'Words' }), NONE)
+    await says('https://www.tumblr.com/example/123', { 'https://example.tumblr.com/': status(404) }, GONE)
+  })
+
+  it('the Internet Archive', async () => {
+    const link = 'https://archive.org/details/example'
+    const file = (name, format, size, original) => ({ name, format, size: String(size), height: '480', original })
+    const item = (files, more) => ({ 'https://archive.org/metadata/example': { metadata: { title: 'A film' }, files, ...more } })
+    const reels = [file('reel 10.mp4', 'h.264', 5), file('reel 2.ia.mp4', 'h.264 IA', 30, 'reel 2.mpg'), file('reel 2_512kb.mp4', '512Kb MPEG4', 20, 'reel 2.mpg'), file('a.png', 'PNG', 1)]
+    await saves(link, item(reels), ['https://archive.org/download/example/reel%202.ia.mp4'])
+    await saves(link, item(reels), ['https://archive.org/download/example/reel%202_512kb.mp4'], 'save-audio')
+    await saves(`${link}/reel+10.mp4`.replace('+', '%20'), item(reels), ['https://archive.org/download/example/reel%2010.mp4'])
+    await says(link, item([file('a.mp3', 'VBR MP3', 1)]), NONE)
+    await says(link, item([], { is_dark: true }), GONE)
+    await says(link, item(reels, { metadata: { 'access-restricted-item': 'true' } }), LOGIN)
+  })
+})
+
 it('puts the videos of a clipped post where its links to them are', () => {
   const linked = (name) => `![](A.assets/${name}.jpg)\n\n[▶ Video](https://cdn.example/${name}.mp4?e=1)`
   const text = `---\nsource: https://v/1\n---\n\nWords\n\n${linked('a')}\n\n![](A.assets/p.jpg)\n\n${linked('b')}\n`

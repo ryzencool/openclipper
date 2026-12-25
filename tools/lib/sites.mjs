@@ -47,11 +47,12 @@ export function checkSite(id) {
 
 function checkFiles(dir, json, script) {
   const problems = []
-  if (Boolean(json.rules) === Boolean(script)) problems.push('needs either `rules` in site.json or a site.ts, not both')
+  if (json.rules && script) problems.push('has both `rules` in site.json and a site.ts')
+  if (!json.rules && !script && !json.media) problems.push('needs `rules` in site.json, a site.ts or a media.ts')
   if (Boolean(json.media) !== existsSync(join(dir, 'media.ts'))) problems.push('`media` in site.json and a media.ts go together')
   const tests = join(dir, 'tests')
   const cases = existsSync(tests) ? readdirSync(tests).filter((name) => existsSync(join(tests, name, 'case.json'))) : []
-  if (!cases.length) problems.push('has no offline test (tests/<name>/case.json)')
+  if (!cases.length && (json.rules || script)) problems.push('has no offline test (tests/<name>/case.json)')
   for (const name of cases) if (!existsSync(join(tests, name, 'expected.md'))) problems.push(`tests/${name} has no expected.md (npm run snapshot)`)
   for (const file of readdirSync(dir)) {
     if (!['site.json', 'site.ts', 'tests'].includes(file) && !(file.endsWith('.ts') && statSync(join(dir, file)).isFile())) problems.push(`holds an unknown file \`${file}\``)

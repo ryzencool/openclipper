@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Internet Archive", "zh-CN": "Internet Archive", "zh-TW": "Internet Archive" },
+  "hosts": ["archive.org"],
+  "media": ["archive.org/details/*"],
+  "links": [
+    "https://archive.org/details/Popeye_forPresident"
+  ]
+}

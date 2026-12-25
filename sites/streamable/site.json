@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Streamable", "zh-CN": "Streamable", "zh-TW": "Streamable" },
+  "hosts": ["streamable.com"],
+  "media": ["streamable.com/*"],
+  "links": [
+    "https://streamable.com/moo"
+  ]
+}

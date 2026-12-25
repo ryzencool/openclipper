@@ -144,7 +144,9 @@ API), [`jianshu`](sites/jianshu) (JSON inside the page).
 For a site with videos or sound worth keeping. It says where the file behind a link
 is; `app/` offers the commands, downloads the file and puts it into the note. In
 `site.json`, `media` lists the links it is offered on, a host and a path each:
-`["example.com/video/*"]`. The type is in [`lib/media.ts`](lib/media.ts), an example
+`["example.com/video/*"]`. A folder may hold only this: its pages are then clipped as
+any page is, which is right for a site whose posts are mostly not videos
+([`reddit`](sites/reddit)). The type is in [`lib/media.ts`](lib/media.ts), an example
 in [`bilibili`](sites/bilibili/media.ts).
 
 - It runs only when the user pressed a command, in atomd itself, where there is no DOM.

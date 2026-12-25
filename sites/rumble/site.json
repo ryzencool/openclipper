@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Rumble", "zh-CN": "Rumble", "zh-TW": "Rumble" },
+  "hosts": ["rumble.com"],
+  "media": ["rumble.com/v*", "rumble.com/embed/*"],
+  "links": [
+    "https://rumble.com/v8c1bt-wmar-2-news-latest-headlines-october-20-6pm.html"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Odysee", "zh-CN": "Odysee", "zh-TW": "Odysee" },
+  "hosts": ["odysee.com"],
+  "media": ["odysee.com/*"],
+  "links": [
+    "https://odysee.com/@Odysee:8/channel-roundup-may-2026:e"
+  ]
+}

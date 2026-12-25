@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Tumblr", "zh-CN": "Tumblr", "zh-TW": "Tumblr" },
+  "hosts": ["tumblr.com"],
+  "media": ["tumblr.com/post/*", "tumblr.com/*/*"],
+  "links": [
+    "https://www.tumblr.com/maskofthedragon/626907179849564160/mona-talking-in-english"
+  ]
+}

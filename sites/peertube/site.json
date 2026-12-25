@@ -1,0 +1,8 @@
+{
+  "name": { "en": "PeerTube", "zh-CN": "PeerTube", "zh-TW": "PeerTube" },
+  "hosts": ["framatube.org", "peertube.tv", "tilvids.com", "video.blender.org", "makertube.net", "diode.zone", "spectra.video", "tube.tchncs.de", "clip.place", "tubefree.org", "peertube.stream", "lostpod.space", "gnulinux.tube", "tube.p2p.legal", "video.tedomum.net", "videos.trom.tf", "video.ploud.fr", "urbanists.video", "video.infosec.exchange", "kolektiva.media"],
+  "media": ["framatube.org/w/*", "framatube.org/videos/watch/*", "peertube.tv/w/*", "peertube.tv/videos/watch/*", "tilvids.com/w/*", "tilvids.com/videos/watch/*", "video.blender.org/w/*", "video.blender.org/videos/watch/*", "makertube.net/w/*", "makertube.net/videos/watch/*", "diode.zone/w/*", "diode.zone/videos/watch/*", "spectra.video/w/*", "spectra.video/videos/watch/*", "tube.tchncs.de/w/*", "tube.tchncs.de/videos/watch/*", "clip.place/w/*", "clip.place/videos/watch/*", "tubefree.org/w/*", "tubefree.org/videos/watch/*", "peertube.stream/w/*", "peertube.stream/videos/watch/*", "lostpod.space/w/*", "lostpod.space/videos/watch/*", "gnulinux.tube/w/*", "gnulinux.tube/videos/watch/*", "tube.p2p.legal/w/*", "tube.p2p.legal/videos/watch/*", "video.tedomum.net/w/*", "video.tedomum.net/videos/watch/*", "videos.trom.tf/w/*", "videos.trom.tf/videos/watch/*", "video.ploud.fr/w/*", "video.ploud.fr/videos/watch/*", "urbanists.video/w/*", "urbanists.video/videos/watch/*", "video.infosec.exchange/w/*", "video.infosec.exchange/videos/watch/*", "kolektiva.media/w/*", "kolektiva.media/videos/watch/*"],
+  "links": [
+    "https://framatube.org/w/kkGMgK9ZtnKfYAgnEtQxbv"
+  ]
+}

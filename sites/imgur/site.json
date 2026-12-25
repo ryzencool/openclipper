@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Imgur", "zh-CN": "Imgur", "zh-TW": "Imgur" },
+  "hosts": ["imgur.com"],
+  "media": ["imgur.com/*"],
+  "links": [
+    "https://imgur.com/a/O01GbrL"
+  ]
+}

@@ -60,8 +60,8 @@ async function failure(site, link) {
     await new Promise((resolve) => setTimeout(resolve, after))
     const reader = await live([site], { plain })
     try {
-      // Some links are only taken for their video.
-      const clip = reads(site, new URL(link)) ? await reader.clip(link) : { title: link }
+      // Some links, and some sites, are only taken for their video.
+      const clip = (site.rules || site.script) && reads(site, new URL(link)) ? await reader.clip(link) : { title: link }
       const read = clip && !clip.reason && clip.title
       why = read ? await mediaFailure(site, link, reader.network) : clip ? (clip.reason ?? 'no title') : 'not taken by this site'
       if (!why || why === NONE) return why

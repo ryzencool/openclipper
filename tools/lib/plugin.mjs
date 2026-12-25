@@ -74,7 +74,8 @@ function manifestOf(sites) {
       ...(media.length ? commandsFor(media) : {}),
       webClip: {
         ...(scripted ? { script: SCRIPT } : {}),
-        sites: sites.map(({ id, name, hosts, patterns, rules }) => ({ id, name, hosts, ...(patterns.length ? { patterns } : {}), ...(rules ? { rules } : {}) })),
+        // The others only have videos; their pages are read as any page.
+        sites: sites.filter(({ rules, script }) => rules || script).map(({ id, name, hosts, patterns, rules }) => ({ id, name, hosts, ...(patterns.length ? { patterns } : {}), ...(rules ? { rules } : {}) })),
       },
     },
   }

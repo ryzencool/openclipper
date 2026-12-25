@@ -1,0 +1,8 @@
+{
+  "name": { "en": "Pinterest", "zh-CN": "Pinterest", "zh-TW": "Pinterest" },
+  "hosts": ["pinterest.com", "pinterest.co.uk", "pinterest.de", "pinterest.fr", "pinterest.jp", "pinterest.ca", "pinterest.es", "pinterest.it", "pin.it"],
+  "media": ["pinterest.com/pin/*", "pinterest.co.uk/pin/*", "pinterest.de/pin/*", "pinterest.fr/pin/*", "pinterest.jp/pin/*", "pinterest.ca/pin/*", "pinterest.es/pin/*", "pinterest.it/pin/*", "pin.it/*"],
+  "links": [
+    "https://www.pinterest.com/pin/664281013778109217/"
+  ]
+}
